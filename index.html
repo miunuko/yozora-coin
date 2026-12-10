@@ -251,6 +251,8 @@ body.rm .reels b.wait{animation:none}
 <li>スロットは1回まわすたびにストックを消費（1→2→4→8…と5回はずれるごとに2倍、数字がそろうと 1 にもどる。256 の回は必ず数字がそろう）。</li>
 <li>特殊なメダル（星・月・塔・流れ星）は、手前に落ちた時だけ効果が出るよ。横から落ちると消えるだけ。</li>
 <li>+300 ボタンは、手持ちが 0 になったら押せるよ（1分に1回まで）。</li>
+<li>虹色コイン：たまに虹色のコインが落ちてくるよ。手前に落ちると +100。</li>
+<li>お留守番ボーナス：閉じていた間もコインが少しずつたまるよ（3分以上はなれていたら、1分につき5枚。最大12時間分の3,600枚）。開くと「おかえり」でまとめてもらえる。</li>
 </ul>
 <h2 class="px">当たりと報酬</h2>
 <table class="paytab">
@@ -301,6 +303,8 @@ body.rm .reels b.wait{animation:none}
 <button type="button" data-fx="demo4" data-d="4つそろい：リールがぴかっ、画面がぱっと光るよ"><span class="ic" style="background:#ffd0dd;color:#7a1f4f">4</span><span><strong>4つそろい</strong><small>画面がぱっと光る</small></span></button>
 <button type="button" data-fx="demo5" data-d="5つそろい：ゆれて、光の筋と紙ふぶき"><span class="ic" style="background:#ff9bd0;color:#4a1a55">5</span><span><strong>5つそろい</strong><small>ゆれて光の筋と紙ふぶき</small></span></button>
 <button type="button" data-fx="demo6" data-d="6つそろい：全部そろうといちばん派手。7が6つでジャックポット！虹色のリール、虹の光が3回、流れ星、紙ふぶきどっさり、ゴールド192枚＋束57個"><span class="ic" style="background:#ff5f7a;color:#fff">6</span><span><strong>6つそろい</strong><small>ジャックポット！いちばん派手</small></span></button>
+<button type="button" data-fx="rainbowCoin" data-d="虹色コイン：たまに上から落ちてくる虹色のコイン。手前に落ちると +100"><span class="ic" style="background:linear-gradient(135deg,#ff5f7a,#f6e04f,#6ee07a,#5fb8ff,#b07aff);color:#fff">☾</span><span><strong>虹色コイン</strong><small>手前に落ちると +100</small></span></button>
+<button type="button" data-fx="okaeriDemo" data-d="おかえり：閉じていた間のお留守番ボーナス（見本は1時間はなれていた時の +300）"><span class="ic" style="background:#fff3c8;color:#b07d1a">☾</span><span><strong>おかえり</strong><small>1時間はなれていた時の見本</small></span></button>
 <button type="button" data-fx="add100k" data-d="10万コイン取得：手持ちに100,000コインを足すよ（デバッグ用）"><span class="ic" style="background:#f6c94f;color:#7a4f10">＋</span><span><strong>10万コイン取得</strong><small>手持ちに100,000コイン</small></span></button>
 </div>
 </div>
@@ -363,6 +367,8 @@ const numNatP=()=>NUM_NAT_P_LV[Math.min(S.spinLv,NUM_NAT_P_LV.length-1)];   // �
 const forcedLenW=()=>FORCED_LEN_W[Math.min(S.spinLv,FORCED_LEN_W.length-1)];   // いまの段の「足りない分」の長さの重み
 const NUM_7_W=2/3;   // ver.2調整26 2026-12-11 みう指示「ラッキー7の確率だけ少し下げて、流星は据え置き」：通常スロットで新しく引く数字のうち7の重みだけ他の数字の2/3にする（7の出る率 1/9=11.1% → 約7.7%）。流れ星タイムの数字の抽選（7が3倍）はそのまま
 const numDigit=()=>{const r=Math.random()*(8+NUM_7_W);if(r<NUM_7_W)return '7';const k=Math.floor(r-NUM_7_W);return String(k<6?k+1:k+2);};   // 通常スロット用の数字の抽選（1〜9、7だけ軽め）
+const AWAY_MIN_SEC=180,AWAY_PER_MIN=5,AWAY_CAP_MIN=12*60;   // 追加機能A 2026-12-11 お留守番ボーナス（みう選択）：3分以上はなれていたら、はなれていた1分につき5枚。上限は12時間分（3600枚）
+const RAINBOW_P=1/300,RAINBOW_VALUE=100;   // 追加機能A 2026-12-11 虹色コイン（みう「虹色コインだけ追加で100コイン分」）：上から落ちる1枚が虹色になる確率と、手前に落ちた時の価値
 const NUM_MULT_EVEN=1,NUM_MULT_ODD=2,NUM_MULT_7=4;   // 数字の報酬倍率：偶数1倍、奇数は偶数の倍、7はさらに倍
 const PAY_MULT=1.2;                     // 数字そろいの配当（配布する金コインの総枚数）にかける倍率。本実装 main-v2 で追加（2026-12-09 みう決定：当初は報酬3倍 → 同日みう訂正「報酬3倍はやめ、1.2倍くらいで良い」で 1.2 に変更）。特殊コインは対象外（塔メダルの出方・星/月メダルの確率と効果は据え置き）。配当表は 3つ=偶12・奇24・7は48／4つ=24・48・96／5つ=36・72・144／6つ=48・96・192 になる（payRun 側で端数は丸める）。なお束は配当の金10枚ごとに3つを「置き換えではなく上乗せ（ボーナス）」として追加で落とす（2026-12-09 みう決定：基本バラ＋束は上乗せ。下記 BUNDLE_COUNT_MULT・bonusBundles 参照）
 const BUNDLE_MAX=20;                 // 1回で降ってくる束の上限（7が7つ並んだ時の5×4）
@@ -457,7 +463,8 @@ const COL={
   moon:{face:'#a8ecff',hi:'#f0fcff',edge:'#58b0d4',rim:'#2f7799',mark:'#ffffff'},
   tower:{face:'#ffb3d9',hi:'#fff0f8',edge:'#e07aae',rim:'#9c3f72',mark:'#b8467f'},   // 塔のメダル
   meteor:{face:'#c22440',hi:'#ff9aa8',edge:'#8e1428',rim:'#57081a',mark:'#fff3c8'},   // 流れ星メダル：濃い赤に✦の印（2026-12-10 みう決定で追加）
-  goldBundle:{face:'#f3c24a',hi:'#ffe594',edge:'#c48b2c',rim:'#8a5d1c',mark:'#d4942a'}};   // ゴールドの束（綴り）：色は金コインと同じ明るい金（2026-12-09 みう指示で復帰）
+  goldBundle:{face:'#f3c24a',hi:'#ffe594',edge:'#c48b2c',rim:'#8a5d1c',mark:'#d4942a'},
+  rainbow:{face:'#ffffff',hi:'#ffffff',edge:'#ffffff',rim:'#7a5cc0',mark:'#ffffff'}};   // 虹色コイン（追加機能A）：実際の色は coin() で時間とともに虹色にめぐる   // ゴールドの束（綴り）：色は金コインと同じ明るい金（2026-12-09 みう指示で復帰）
 const S={auto:false,pushQ:false,towerQ:0,meteorQ:0,spinQ:0,spinning:false,sensorFlash:[0,0,0,0,0,0],sensorOff:SENSOR_REST?0:-1,spinLv:0,costLv:0,spinCnt:0,starLeft:5,stockFx:null,sensorT:0,hand:3000,shown:3000,stars:3,coins:[],top:[],falls:[],sparks:[],towers:[],base:90,extra:0,dim:0,
   pushing:false,collect:0,fever:false,cur:{a:0,h:0,until:0,ending:false,flick:1},streak:null,time:0};
 
@@ -484,7 +491,8 @@ function launch(side,kind,fx){            // 上から1枚落とす（side 0=左
   if(!kind){const u=Math.random();   // たまに特別なメダルが混ざる（塔のメダルは本実装 main-v1 で確率ドロップ廃止：スロットの数字そろいでのみ出る）
     if(u<STAR_DROP_P*medalMul())return FX.starMedal(false,x);
     if(u<(STAR_DROP_P+MOON_DROP_P)*medalMul())return FX.moonDrop(false,x);
-    if(u<(STAR_DROP_P+MOON_DROP_P+METEOR_DROP_P)*medalMul())return FX.meteorMedal(false,x);}   // 星・月・流れ星の確率は SHOP のメダル率ランク倍率込み
+    if(u<(STAR_DROP_P+MOON_DROP_P+METEOR_DROP_P)*medalMul())return FX.meteorMedal(false,x);
+    if(Math.random()<RAINBOW_P)return FX.rainbowCoin(x);}   // 追加機能A：たまに虹色コイン   // 星・月・流れ星の確率は SHOP のメダル率ランク倍率込み
   return dropCoin(kind||coinKind(),x);
 }
 function launchSpread(side,n){            // 同時投入（自動投入だけに適用）：選ばれた側の範囲を n 等分し、各区間の真ん中あたりに位置をバラけさせて、ほぼ同時に落とす（2026-12-10 みう指示：今は同じ位置に重なって落ちているので、なるべく同時に・位置をバラけさせて。手動タップは同時投入の対象外＝常に1枚）
@@ -625,6 +633,7 @@ function sensorHit(c){                // 感知板の上を通って下に落ち
 function fallCoin(c,front,fadeOnly=false){
   S.falls.push({x:c.x,y:c.y,kind:c.kind,t:0,front,fadeOnly,dir:c.x<WW/2?-1:1});
   if(front&&(c.kind==='g'||c.kind==='s'||c.kind==='goldBundle')){const v=c.kind==='g'?GOLD_VALUE:c.kind==='s'?SILVER_VALUE:BUNDLE_VALUE;S.hand+=v;if(!fadeOnly)sfx.fall(1);if(S.pushing)S.collect+=v;}   // 金10・銀1・束（綴り）100＝金10枚×10枚分（単価は100のまま。束は配当に上乗せされるボーナスで、落下時の加算値は従来どおり100。本実装 main-v2 2026-12-09 みう決定：基本バラ＋束は上乗せ）。束も金と同じ流れで加算・回収カウントに乗せる
+  if(front&&c.kind==='rainbow'){S.hand+=RAINBOW_VALUE;if(S.pushing)S.collect+=RAINBOW_VALUE;if(!fadeOnly){sfx.fall(1);sfx.kiran(3);const [X,Y]=P(c.x,F);for(let k=0;k<6;k++)glint(X,Y,RBW[k],reduced()?1:3,90);}}   // 追加機能A：虹色コインは +100、虹色のきらっとキラーン
   if(!front)return;                                     // 特殊なメダルは手前から落ちた時だけ効果が出る（横から落ちたら消えるだけ）
   if(c.kind==='tower'){if(S.towers.length<TOWER_MAX)S.towerQ++;}   // 塔のメダル：タワーが3本未満の時だけ順番待ちに積んで建てる。既に3本建っていたら建てず・ストックせず、そのまま終了（みう決定 2026-12-09：タワーはストックしない）
   else if(c.kind==='star'){gotFront(c,'#fffbe6');if(S.stars<5){lightStar(S.stars);S.stars++;}if(S.stars>=5&&!S.pushing)S.pushQ=true;}   // 星のメダル：星がひとつ灯る、5つでせり出し
@@ -703,6 +712,25 @@ function slotTowerMedals(res){       // 本実装 main-v1 のルール：スロ�
 }
 function bonusBundles(gold){       // 本実装 main-v2（2026-12-09 みう決定：基本バラ＋束は上乗せ）：スロット配当の金は「全額バラ」で落とし、束（綴り）は置き換えではなくボーナスとして上乗せで落とす。その個数＝配当金10枚ごとに BUNDLE_COUNT_MULT(3) つ（端数分には束は付かない）。例：金30枚→バラ30枚＋束9つ／金35枚→バラ35枚＋束9つ／金25枚→バラ25枚＋束6つ／金192枚→バラ192枚＋束57個。束1つの価値は +100 のまま（BUNDLE_VALUE）。旧 goldToBundles（配当の金の一部を束に「置き換える」方式）は同日みう訂正「みうそれ（基本バラ＋上乗せ）だと思ってた」で廃止
   return Math.floor(gold/GOLD_BUNDLE)*BUNDLE_COUNT_MULT;
+}
+function awayBonus(ms){   // 追加機能A：はなれていた時間（ミリ秒）からお留守番ボーナスの枚数。3分未満は0、上限12時間分
+  if(!(ms>=AWAY_MIN_SEC*1000))return 0;
+  return Math.floor(Math.min(ms/60000,AWAY_CAP_MIN)*AWAY_PER_MIN);
+}
+let welcoming=false;
+async function welcomeBack(n){   // 追加機能A：おかえり。手持ちにまとめて入る（カウンターがくるくる増える）
+  if(!(n>0))return;
+  S.hand+=n;if(typeof recordAway==='function')recordAway(n);
+  if(welcoming)return;welcoming=true;
+  try{
+    while(S.spinning||S.pushing||S.fever||shopOpen)await wait(300);   // ほかの演出のじゃまをしない
+    await wait(400);
+    const rm=reduced();
+    flash('#fff3c8',.22,600);confetti(rm?12:36,1);
+    [784,988,1175,1568].forEach((f,i)=>tone(f,.5,.07,'sine',i*.12));sfx.moon();
+    await showPop('+'+n.toLocaleString(),'おかえり',true);
+    await wait(rm?900:1600);hidePop();
+  }finally{welcoming=false;}
 }
 function numMultOf(d){return d==='7'?NUM_MULT_7:(+d)%2?NUM_MULT_ODD:NUM_MULT_EVEN;}   // 数字の報酬倍率（偶数1・奇数2・7は4倍）。通常スロットの payRun と流れ星タイムで共通
 async function dropNumberPayout(len,sym,rm){   // 数字そろいの払い出し本体（通常スロットの payRun と流れ星タイムで共通。2026-12-10 みう決定「流星の報酬は通常の当たりと同じに」で共通化）：配当表（PAY_MULT=1.2 込み）どおりの金を全額バラで落とし、束は配当金10枚ごとに3つ上乗せ。{totalGold,bundles} を返す
@@ -840,7 +868,13 @@ const FX={
   demo4(){FX.demoSpin(['2','2','2','2','9','★']);},
   demo5(){FX.demoSpin(['3','3','3','3','3','8']);},
   demo6(){FX.demoSpin(['7','7','7','7','7','7']);},
-  add100k(){S.hand+=100000;},   // デバッグ：手持ちに10万コイン（ver.2調整11 2026-12-10 みう希望）   // 6つ全部そろい：7が6つでジャックポット
+  add100k(){S.hand+=100000;},
+  rainbowCoin(x){   // 追加機能A：虹色コインが上から落ちてくる（出現時に「きらん✨」と虹色のきらきら）
+    sfx.sparkle();const c=dropCoin('rainbow',x);
+    for(let i=0;i<6;i++)setTimeout(()=>glintAt(c,RBW[i],3,50),i*140);
+    return c;
+  },
+  okaeriDemo(){welcomeBack(awayBonus(60*60*1000));},   // 見本用：1時間はなれていた時のおかえり   // デバッグ：手持ちに10万コイン（ver.2調整11 2026-12-10 みう希望）   // 6つ全部そろい：7が6つでジャックポット
   async reelSpin(){
     if(S.spinning||S.fever||S.pushing)return;   // せり出し中は新しい回転を始めない（回転が始まっていたら、リールの切れ目で一時停止する。本実装 main-v2 で変更 2026-12-09 みう決定）
     const free=!!S.forceRes;if(!free&&S.spinQ<SPIN_BASE)return;
@@ -1141,7 +1175,10 @@ function spark4(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x,
 const ell=(x,y,rx,ry)=>{ctx.beginPath();ctx.ellipse(x,y,Math.max(.5,rx),Math.max(.5,ry),0,0,7);ctx.fill();};
 function sparkle(x,y,s,col){ctx.fillStyle=col;ctx.fillRect(x-s,y-.75,s*2,1.5);ctx.fillRect(x-.75,y-s,1.5,s*2);}
 function coin(X,Y,s,kind,a=1,lift=0,tm=0){
-  const c=COL[kind],rx=R*s,ry=rx*.62,th=Math.max(1.5,4.7*s);Y-=lift;
+  let c=COL[kind];const rx=R*s,ry=rx*.62,th=Math.max(1.5,4.7*s);Y-=lift;
+  if(kind==='rainbow'){const h=(tm*120+X*1.5)%360,g=ctx.createLinearGradient(X-rx,Y-ry,X+rx,Y+ry);   // 虹色コイン（追加機能A）：顔は虹のグラデーションがゆっくりめぐる、ふちは色が移り変わる
+    for(let k=0;k<6;k++)g.addColorStop(k/5,`hsl(${(h+k*60)%360},90%,74%)`);
+    c={face:g,hi:'#ffffff',edge:`hsl(${(h+180)%360},80%,82%)`,rim:`hsl(${(h+200)%360},55%,42%)`,mark:'#ffffff'};}
   ctx.globalAlpha=a;
   const drawFullMoon=r=>{ctx.fillStyle=c.mark;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();   // 月の刻印（2026-12-09 みう指示：金コインの顔を星→満月に。星メダルと見分けるため）。mark色の円＋edge色のうっすらクレーター（小さな丸の陰影）。呼び出し側で translate＋scale(1,.62) 済みの前提
     ctx.save();ctx.globalAlpha*=.38;ctx.fillStyle=c.edge;
@@ -1178,9 +1215,9 @@ function coin(X,Y,s,kind,a=1,lift=0,tm=0){
   else if(kind==='meteor'){spark4(0,0,rx*.52);ctx.fill();}   // 流れ星メダル：ダイヤ型キラキラ（✦）の印（2026-12-10 みう決定：当初は「6」の数字案だったが同日✦へ変更）
   else crescent(0,0,rx*.42);
   ctx.restore();
-  if(kind==='star'||kind==='moon'||kind==='tower'||kind==='meteor'){const w=(Math.sin(tm*2+X+(kind==='moon'?2.1:kind==='tower'?4.2:kind==='meteor'?6.3:0))+1)/2,g=w*w;   // 金コインと同じ系統の十字キラキラ（2026-12-09 みう指示）。色は各コインの色味、位相をずらして同時に光らないように。強すぎたので同日みう指示で控えめに：ゆっくり瞬き、ピーク時だけ小さくキラッと（サイズ約半分・不透明度も下げた）
+  if(kind==='star'||kind==='moon'||kind==='tower'||kind==='meteor'||kind==='rainbow'){const w=(Math.sin(tm*2+X+(kind==='moon'?2.1:kind==='tower'?4.2:kind==='meteor'?6.3:kind==='rainbow'?1.3:0))+1)/2,g=w*w;   // 金コインと同じ系統の十字キラキラ（2026-12-09 みう指示）。色は各コインの色味、位相をずらして同時に光らないように。強すぎたので同日みう指示で控えめに：ゆっくり瞬き、ピーク時だけ小さくキラッと（サイズ約半分・不透明度も下げた）
     ctx.save();ctx.globalAlpha=a*(.12+.45*g);
-    sparkle(X+rx*.45,Y-ry*.7,1+rx*.26*g,kind==='star'?'#ffffff':kind==='moon'?'#dff8ff':kind==='meteor'?'#ffd9d9':'#ffe0f0');ctx.restore();}
+    sparkle(X+rx*.45,Y-ry*.7,1+rx*.26*g,kind==='star'?'#ffffff':kind==='moon'?'#dff8ff':kind==='meteor'?'#ffd9d9':kind==='rainbow'?RBW[Math.floor(tm*3)%6]:'#ffe0f0');ctx.restore();}
   ctx.globalAlpha=1;
 }
 function drawTower(t){
@@ -1519,8 +1556,9 @@ tabToggleEl.addEventListener('click',()=>setShop(!shopOpen));
    保存するもの：手持ち・貯金・SHOPのランク・星の数・スロットのストックと消費の段・自動投入と音のON/OFF・+300ボタンの残り待ち時間、調整18から盤面とプッシャー上のコインとタワーの並びも。
    落ちている途中のコインや、順番待ちのメダル・流れ星タイムの途中などは保存しない。3秒ごと・画面を離れた時・初期化の直後に保存。保存できない環境ではそのまま遊べる（保存されないだけ） */
 const SAVE_KEY='yozora-coin-v2-save';
+let hiddenAt=0;   // 追加機能A：画面を離れた時刻（ほかのアプリに切りかえて戻ってきた時もお留守番ボーナス）
 const num=(v,d)=>typeof v==='number'&&isFinite(v)&&v>=0?v:d;
-const COIN_KINDS=['s','g','goldBundle','meteor','moon','star','tower'];
+const COIN_KINDS=['s','g','goldBundle','meteor','moon','star','tower','rainbow'];
 const r1=v=>Math.round(v*10)/10;
 function boardSnap(){   // 盤面のコイン・プッシャー上のコイン・タワーの位置（ver.2調整18 2026-12-10 みう希望「コインも残して」）。積み重なりは位置だけ残し、開き直した時に重なったコイン同士がまた積み上がる
   const cs=a=>{const v=a.filter(c=>COIN_KINDS.includes(c.kind));return v.map(c=>{const e=[r1(c.x),r1(c.y),c.kind],bi=c.stackOn?v.indexOf(c.stackOn):-1;if(bi>=0&&c.stackOff)e.push(bi,r1(c.stackOff.x),r1(c.stackOff.y));return e;});};   // 積み重なっているコインは「下のコインの番号とずれ」も残す
@@ -1543,7 +1581,7 @@ function boardLoad(b){
 function saveGame(){
   try{
     const now=performance.now();
-    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,hand:Math.floor(S.hand),bank,shop:{...SHOP},stars:S.stars,spinQ:S.spinQ,spinLv:S.spinLv,costLv:S.costLv,spinCnt:S.spinCnt,auto:S.auto,snd:SND.on,bonusRest:Math.max(0,bonusAt+60000-now),board:boardSnap()}));
+    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,hand:Math.floor(S.hand),bank,shop:{...SHOP},stars:S.stars,spinQ:S.spinQ,spinLv:S.spinLv,costLv:S.costLv,spinCnt:S.spinCnt,auto:S.auto,snd:SND.on,bonusRest:Math.max(0,bonusAt+60000-now),at:document.hidden&&hiddenAt?hiddenAt:Date.now(),board:boardSnap()}));
   }catch(e){}
 }
 function loadGame(){
@@ -1558,10 +1596,14 @@ function loadGame(){
   const rest=Math.min(60000,num(d.bonusRest,0));if(rest>0)bonusAt=performance.now()-(60000-rest);
   boardLoad(d.board);
   updBank(0);renderShop();
+  if(typeof d.at==='number'&&isFinite(d.at)){const n=awayBonus(Date.now()-d.at);if(n>0)setTimeout(()=>welcomeBack(n),900);}   // 追加機能A：前に閉じてからの時間でお留守番ボーナス
 }
 loadGame();
 setInterval(saveGame,3000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();saveGame();}
+  else if(hiddenAt){const n=awayBonus(Date.now()-hiddenAt);hiddenAt=0;if(n>0){welcomeBack(n);saveGame();}}
+});
 addEventListener('pagehide',saveGame);
 
 }
