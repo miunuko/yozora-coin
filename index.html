@@ -361,6 +361,8 @@ const FORCED_LEN_W=[[80,20,0,0],[72,24,4,0],[64,27,8,1],[56,29,12,3],[48,30,16,6
 const numFollow=()=>REEL_NUM_FOLLOW_LV[Math.min(S.spinLv,REEL_NUM_FOLLOW_LV.length-1)];   // いまの段の follow 確率
 const numNatP=()=>NUM_NAT_P_LV[Math.min(S.spinLv,NUM_NAT_P_LV.length-1)];   // いまの段の自然率（extra 補正用）
 const forcedLenW=()=>FORCED_LEN_W[Math.min(S.spinLv,FORCED_LEN_W.length-1)];   // いまの段の「足りない分」の長さの重み
+const NUM_7_W=2/3;   // ver.2調整26 2026-12-11 みう指示「ラッキー7の確率だけ少し下げて、流星は据え置き」：通常スロットで新しく引く数字のうち7の重みだけ他の数字の2/3にする（7の出る率 1/9=11.1% → 約7.7%）。流れ星タイムの数字の抽選（7が3倍）はそのまま
+const numDigit=()=>{const r=Math.random()*(8+NUM_7_W);if(r<NUM_7_W)return '7';const k=Math.floor(r-NUM_7_W);return String(k<6?k+1:k+2);};   // 通常スロット用の数字の抽選（1〜9、7だけ軽め）
 const NUM_MULT_EVEN=1,NUM_MULT_ODD=2,NUM_MULT_7=4;   // 数字の報酬倍率：偶数1倍、奇数は偶数の倍、7はさらに倍
 const PAY_MULT=1.2;                     // 数字そろいの配当（配布する金コインの総枚数）にかける倍率。本実装 main-v2 で追加（2026-12-09 みう決定：当初は報酬3倍 → 同日みう訂正「報酬3倍はやめ、1.2倍くらいで良い」で 1.2 に変更）。特殊コインは対象外（塔メダルの出方・星/月メダルの確率と効果は据え置き）。配当表は 3つ=偶12・奇24・7は48／4つ=24・48・96／5つ=36・72・144／6つ=48・96・192 になる（payRun 側で端数は丸める）。なお束は配当の金10枚ごとに3つを「置き換えではなく上乗せ（ボーナス）」として追加で落とす（2026-12-09 みう決定：基本バラ＋束は上乗せ。下記 BUNDLE_COUNT_MULT・bonusBundles 参照）
 const BUNDLE_MAX=20;                 // 1回で降ってくる束の上限（7が7つ並んだ時の5×4）
@@ -847,10 +849,10 @@ const FX={
     const rm=reduced();
     cells.forEach(c=>c.classList.remove('hit','lock'));
     cells.forEach((c,i)=>{const k=REEL_SYMS.indexOf(String(c.textContent));if(k>=0)stripAt[i]=k;});   // いま見えている絵柄から順番どおりに回りはじめる
-    const pick=prev=>{if(prev==='☾'&&Math.random()<REEL_MOON_FOLLOW)return '☾';const r=Math.random();return r<REEL_STAR_P?'★':r<REEL_STAR_P+REEL_MOON_P?'☾':(prev&&/[1-9]/.test(prev)&&Math.random()<numFollow())?prev:String(1+Math.floor(Math.random()*9));};   // follow 確率は段ごと（numFollow）：段が上がるほど同じ数字が続いて長い並びになりやすい（本実装 main-v2 で変更 2026-12-09 みう決定）
+    const pick=prev=>{if(prev==='☾'&&Math.random()<REEL_MOON_FOLLOW)return '☾';const r=Math.random();return r<REEL_STAR_P?'★':r<REEL_STAR_P+REEL_MOON_P?'☾':(prev&&/[1-9]/.test(prev)&&Math.random()<numFollow())?prev:numDigit();};   // follow 確率は段ごと（numFollow）：段が上がるほど同じ数字が続いて長い並びになりやすい（本実装 main-v2 で変更 2026-12-09 みう決定）
     const res=[];for(let i=0;i<NREEL;i++)res.push(pick(res[i-1]));{const hasNum=()=>{for(let i=0;i<NREEL;){let j=i;while(j<NREEL&&res[j]===res[i])j++;if(j-i>=3&&/[1-9]/.test(res[i]))return true;i=j;}return false;};   // 段が上がるほど数字がそろいやすく：ふつうに決めてそろわなかったら、足りない分の確率で数字を並べる（長さは段ごとの重み FORCED_LEN_W：段が上がるほど4つ・5つ・6つが出やすい。本実装 main-v2 で変更 2026-12-09 みう決定。通常段は従来どおり3つ80%・4つ20%）
      const want=spinCost()>=SURE_COST?1:NUM_HIT_P[Math.min(S.spinLv,NUM_HIT_P.length-1)],extra=Math.max(0,Math.min(1,(want-numNatP())/(1-numNatP())));   // extra は段ごとの自然率（numNatP）で補正し、当たる確率そのものは NUM_HIT_P の目標どおりに保つ（通常段は numNatP=NUM_HIT_P[0] なので従来と同一）
-     if(!S.forceRes&&!hasNum()&&(want>=1||Math.random()<extra)){const w=forcedLenW();let len=6;{let rr=Math.random()*(w[0]+w[1]+w[2]+w[3]),acc=0;for(let k=0;k<4;k++){acc+=w[k];if(rr<acc){len=3+k;break;}}}const at=Math.floor(Math.random()*(NREEL-len+1)),d=String(1+Math.floor(Math.random()*9));for(let k=0;k<len;k++)res[at+k]=d;}}
+     if(!S.forceRes&&!hasNum()&&(want>=1||Math.random()<extra)){const w=forcedLenW();let len=6;{let rr=Math.random()*(w[0]+w[1]+w[2]+w[3]),acc=0;for(let k=0;k<4;k++){acc+=w[k];if(rr<acc){len=3+k;break;}}}const at=Math.floor(Math.random()*(NREEL-len+1)),d=numDigit();for(let k=0;k<len;k++)res[at+k]=d;}}
     if(S.forceRes){res.splice(0,NREEL,...S.forceRes.slice(0,NREEL));S.forceRes=null;}   // 見本ボタンの時は決まった絵柄   // 左から順に決める：数字はとなりに寄りやすい
     const show=(c,v)=>{c.textContent=v;c.classList.toggle('st',v==='★');c.classList.toggle('mn',v==='☾');const k=REEL_SYMS.indexOf(v);if(k>=0)stripAt[cells.indexOf(c)]=k;};   // 止まった絵柄の位置を覚えておく（次に回る時もそこから順番どおり）
     const stopped=new Set(),run=reelRunner();
