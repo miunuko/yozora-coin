@@ -500,10 +500,10 @@ function dropCoin(kind,x){
   kind=kind||coinKind();
   const py=pushY();                                   // プッシャーの上に落とす
   const c={x:x??rnd(DROP_L,DROP_R),y:Math.max(R,rnd(R+2,py-R*.6)),vx:0,vy:0,kind,lift:0,a:0,onTop:true};
-  if(reduced()){S.top.push(c);dropSE(0);tw(150,t=>{c.a=easeOut(t);});return c;}
+  if(reduced()){S.top.push(c);dropLandSE(c);tw(150,t=>{c.a=easeOut(t);});return c;}
   const [,Y,sc]=P(c.x,c.y),h0=(Y+R*sc*2)/sc-PH;        // 画面のいちばん上の外から
-  c.lift=h0;c.h0=h0;c.a=1;S.top.push(c);dropSE(DROP_FALL/1000);   // 着地の瞬間に実音（候補2の頭。2026-12-10 差し替え）
-  tw(DROP_FALL,t=>{c.lift=h0*(1-t*t);});               // 重力っぽく加速して落ちる
+  c.lift=h0;c.h0=h0;c.a=1;S.top.push(c);   // 着地の瞬間に実音（候補2の頭。2026-12-10 差し替え）
+  tw(DROP_FALL,t=>{c.lift=h0*(1-t*t);}).then(()=>dropLandSE(c));   // 重力っぽく加速して落ちる。着地した瞬間に、下にコインがあるかどうかで音を選ぶ（ver.2調整24）
   return c;
 }
 /* ===== 効果音：コインの音はみうちゃんが選んだCC0の音をページの中に埋めこみ（別ファイルで配らない）、ほかは Web Audio で作る ===== */
@@ -547,6 +547,10 @@ function clink(vol=.2,pitch=1,when=0){ // コイン1枚の「チャリン」：�
 }
 function jara(n,dur,w=0){for(let i=0;i<n;i++)clink(.07+Math.random()*.1,.75+Math.random()*.55,w+Math.random()*dur);}   // ジャラジャラ（w は開始までの遅れ：splash のフォールバックでも手前落ちのラグを効かせるため）
 function jarajara(n=6){let t=0;for(let i=0;i<n;i++){pile(.5+Math.random()*.25,t);t+=.045+Math.random()*.05;}}   // ver.2調整1の音量アップは同日みう訂正で元に戻した
+function dropLandSE(c){   // ver.2調整24 2026-12-11 みう指摘「コインの上にコインが落ちた時、机に落ちた音もなる」：着地した場所にほかのコインがあれば、机の音（dropSE）は鳴らさず、コインに乗る「チャリッ」（stackFormSfx）だけにする。下に何もなければ従来どおり机の音
+  const near=S.top.some(o=>o!==c&&!o.sl&&(o.lift||0)<=R&&(o.x-c.x)**2+(o.y-c.y)**2<STACK_DIST2*STACK_DIST2);
+  if(near)stackFormSfx();else dropSE(0);
+}
 function dropSE(w=0){const b=SND.buf&&SND.buf.drop;if(!b)return sfx.drop(w);
   if(!SND.on||!SND.ctx)return;const c=SND.ctx,t=c.currentTime+w,rate=.98+Math.random()*.06,src=c.createBufferSource(),g=c.createGain();
   src.buffer=b;src.playbackRate.value=rate;
