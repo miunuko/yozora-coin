@@ -637,7 +637,10 @@ function landSE(w=0){const b=SND.buf&&SND.buf.drop;if(!b)return sfx.drop(w);
 const FALL_LAG=.5;   // 手前落ちの音のラグ（2026-12-10 みう指示「0.5秒のラグをつくって」）：盤からコインが落ちた直後ではなく、0.5秒遅れて鳴らす。音の再生スケジュール側（AudioContext の開始時刻）にだけ足し、枚数カウントや手持ち加算などの進行タイミングは変えない
 function fallChime(n=1,w=0){const b=SND.buf&&SND.buf.land;if(!b)return;   // 手前落ちに重ねる候補3「coin clink」のチャリン（SE_B64.land を再利用）。落ちた枚数分（最大5つ）を 45ms 間隔＋小さなランダムでずらして鳴らし、ジャラジャラ感を足す（2026-12-10 みう指示「追加してみてジャラジャラするかな」）。1枚の時は1つだけの控えめさ。既存の splash／pile は消さずに重ねる。音量は全体が突出しないよう約 .22。w は開始までの遅れ（手前落ちは FALL_LAG を渡して一式 0.5 秒遅らせる）
   const m=Math.min(n,5);for(let i=0;i<m;i++)play(b,.35*(.85+Math.random()*.3),.96+Math.random()*.08,w+i*.045+Math.random()*.02);}
+let TONE_K=1;const SE_WIN_K=1.4;   // 揃った時の音（ファンファーレ・当たりの音・流れ星タイムで揃ったキラーン）だけ約1.4倍（2026-12-12 みう指示「揃った時の音も少し上げて」）
+const loud=f=>{TONE_K=SE_WIN_K;try{f();}finally{TONE_K=1;}};
 function tone(f,dur,vol=.12,type='triangle',when=0,f2){   // 「ピン」「ポロン」用の短い音
+  vol*=TONE_K;
   if(!SND.on||!SND.ctx)return;const c=SND.ctx,t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(SND.fx);o.start(t);o.stop(t+dur+.05);
@@ -663,13 +666,14 @@ const sfx={
   beat(p,lv){tone(75,.13,.2,'sine',0,45);tone(62,.1,.14,'sine',.11,40);if(lv>=3)tone(1800+p*1600,.04,.025,'square');},   // ドキドキ（いまは使っていない：みうの希望で鼓動はやめた）
   tick(p,lv){const k=1+(lv-2)*.08;tone((1100+p*700)*k,.05,.05,'square');if(lv>=3)tone((2600+p*1400)*k,.06,.022,'sine',.01);},   // リーチ中：ゆっくりになるリールが1コマ進むたびに「カッ」（だんだん高く。並ぶほど明るく）
   kiran(lv=1){const k=1+Math.min(lv,6)*.04;tone(2093*k,.18,.08,'sine');tone(3136*k,.6,.07,'sine',.05);tone(4186*k,.9,.045,'triangle',.1);tone(5274*k,.7,.025,'sine',.16);},   // そろった：「キラーン」
-  fanfare(lv){const T=(fs,w,d=.28,v=.1)=>fs.forEach(f=>tone(f,d,v,'triangle',w));
+  fanfare(lv){loud(()=>sfx._fanfare(lv));},
+  _fanfare(lv){const T=(fs,w,d=.28,v=.1)=>fs.forEach(f=>tone(f,d,v,'triangle',w));
     if(lv<=3){sfx.win();return;}
     [1047,1319,1568,2093].forEach((f,i)=>tone(f,.3,.11,'triangle',i*.07));T([1568,2093,2637],.32,.5,.07);
     if(lv>=5){T([1319,1760,2217],.55,.4,.07);T([1568,1976,2637],.8,.7,.08);}
     if(lv>=6){[2093,2349,2637,3136].forEach((f,i)=>tone(f,.18,.06,'square',1.2+i*.06));pour(12,1.2);}
     if(lv>=7){T([1047,1319,1568],1.6,.35,.08);T([1397,1760,2093],1.95,.35,.08);T([1568,1976,2349],2.3,.35,.08);T([2093,2637,3136,4186],2.65,1.4,.09);pour(26,2.4);splash(.6,2.7);}},   // そろった数でファンファーレを豪華に
-  win(){[1047,1319,1568,2093].forEach((f,i)=>tone(f,.28,.1,'triangle',i*.08));},
+  win(){loud(()=>[1047,1319,1568,2093].forEach((f,i)=>tone(f,.28,.1,'triangle',i*.08)));},
   sparkle(){tone(2637,.16,.05,'sine');tone(3520,.24,.042,'sine',.05);tone(4699,.4,.03,'sine',.1);tone(5588,.32,.015,'sine',.16);},   // 特殊メダル（星・月・タワー）の出現：「きらん✨」高音サイン波の小さな上昇アルペジオ（E7→A7→D8→F#8、全体約0.5秒・控えめ）。タワーメダルの jarajara（実音の粒）とは音色を変えてある（2026-12-10 みう指示）
   star(){tone(1568,.3,.08,'sine');tone(2349,.4,.06,'sine',.05);},
   moon(){tone(880,.7,.07,'sine',0,1760);tone(1320,.7,.05,'sine',.08,2640);},
@@ -909,7 +913,7 @@ const FX={
       let missed=false;const anyHit=vs.some(v=>v===n);   // この回で片側でも揃ったら、揃わなかった側の抽選回数もリセットして5回から（ver.2調整15 2026-12-10 みう指示）
       for(let k=sides.length-1;k>=0;k--){const sd=sides[k],v=vs[k],i=sd.i;
         cells[i].textContent=v;cells[i].classList.remove('st','mn','wait','hot');stripAt[i]=REEL_SYMS.indexOf(String(v));   // 止まった絵柄の位置を覚える
-        if(v===n){fixCell(i);hits++;sfx.kiran(hits);sd.i+=sd.step;sd.t=0;if(sd.i<0||sd.i>=NREEL)sides.splice(k,1);}   // 揃った：固定してキラーン、外側の隣が新しい端に（カウントは0から）
+        if(v===n){fixCell(i);hits++;loud(()=>sfx.kiran(hits));sd.i+=sd.step;sd.t=0;if(sd.i<0||sd.i>=NREEL)sides.splice(k,1);}   // 揃った：固定してキラーン、外側の隣が新しい端に（カウントは0から）
         else{sfx.reelStop();missed=true;if(anyHit)sd.t=0;else{sd.t++;if(sd.t>=STAR_END_MAX)sides.splice(k,1);}}   // 外れ：もう片側が揃った回ならカウントを0に戻す（また5回から）。両方外れた回だけ+1、その箇所が5回外れたらこの端は終了
       }
       S.starLeft=anyHit?STAR_END_MAX:Math.max(0,S.starLeft-1);   // 赤い残り抽選カウンター：揃った回は5に回復、全部外れた回は1つ減る（両端は同時に回るので回数はいつも同じ。調整15で「外れ1つごとに-1」から「1回ごとに-1」に）
@@ -1380,7 +1384,7 @@ async function runAch(){achBusy=true;
   try{while(achQ.length){const it=achQ.shift();
     while(S.spinning||S.pushing||S.fever||shopOpen||welcoming||zkBusy)await wait(300);
     const rm=reduced();if(noteBtnEl)noteBtnEl.classList.add('new');
-    flash('#fff3c8',.25,700);confetti(rm?14:60,1);sfx.fanfare(5);
+    flash('#fff3c8',.25,700);confetti(rm?14:60,1);sfx._fanfare(5);   // 実績のファンファーレは前の大きさのまま
     if(it==='trophy'){trophyWait=false;const cx=REWARD.x+REWARD.w/2,cy=REWARD.y+REWARD.h/2;sfx.kiran(3);   // トロフィーが右のふちに現れる
       for(let k=0;k<(rm?3:10);k++)glint(cx,cy,k%2?'#fff3c8':'#f6c94f',rm?1:4,80);await wait(rm?400:1200);}
     await wait(rm?900:2200);}}finally{achBusy=false;}}   // 星ひとつで +200、星座が完成したら +2,000
