@@ -285,7 +285,7 @@ body.rm #noteBtn.new{animation:none}
 <li>ロボットのボタンで自動投入もできるよ（1枚あたり手持ち10〜1枚。SHOP「自動消費ダウン」で安くなる）。SHOP「同時投入」を上げると、自動の時だけ複数枚が位置をバラけて同時に落ちるよ（手動タップはいつも1枚ずつ）。</li>
 <li>コインがプッシャーに押されて手前に落ちると回収：銀 +1／金 +10／ゴールドの束 +100。</li>
 <li>光る感知板を通って落ちると、スロットの下の金色の光が左から1つずつつくよ。5つたまるとスロットのストックが +1 になって、光はリセット。ストックがたまるとスロットが自動で回るよ。</li>
-<li>スロットは1回まわすたびにストックを消費（1→2→4→8…と3回はずれるごとに2倍（ストックの窓の左の赤いランプが下からつくよ）、数字がそろうと 1 にもどる。256 の回は必ず数字がそろう）。</li>
+<li>スロットは1回まわすたびにストックを消費（1→2→4→8…と3回はずれるごとに2倍（最大128。ストックの窓の左の赤いランプが下からつくよ）、数字がそろうと 1 にもどる。128 では数字がとてもそろいやすいよ）。</li>
 <li>特殊なメダル（星・月・塔・流れ星）は、手前に落ちた時だけ効果が出るよ。横から落ちると消えるだけ。</li>
 <li>+300 ボタンは、手持ちが 0 になったら押せるよ（1分に1回まで）。</li>
 <li>虹色コイン：たまに虹色のコインが落ちてくるよ。手前に落ちると +500。</li>
@@ -330,7 +330,7 @@ body.rm #noteBtn.new{animation:none}
 <p class="now" id="now">見本ボタンを押すと、演出の説明がここに出るよ。</p>
 <div class="fx">
 <button type="button" data-fx="normal" data-d="ふだん：銀メダル（1枚分）が静かに落ちて、たまに金メダル（10枚分）"><span class="ic" style="background:#c9cbe8;color:#3d3f78">●</span><span><strong>ふだん</strong><small>銀の月メダル（1枚分）が静かに落ちて、10回に1回くらい金の星メダル（10枚分）</small></span></button>
-<button type="button" data-fx="sensor" data-d="感知板：プッシャーの手前の面に並ぶ光る板だよ。最初は1枚、SHOPで最大6枚まで増やせる。板の上を通って落ちるとスロットのストックが1つ増える"><span class="ic" style="background:#8fd6f0;color:#1d3f6a">▭</span><span><strong>感知板</strong><small>全部光ってて、通って落ちるとストック+1（9桁まで）。1回まわすのに1、3回当たらないと2倍（256で必ず当たり）</small></span></button>
+<button type="button" data-fx="sensor" data-d="感知板：プッシャーの手前の面に並ぶ光る板だよ。最初は1枚、SHOPで最大6枚まで増やせる。板の上を通って落ちるとスロットのストックが1つ増える"><span class="ic" style="background:#8fd6f0;color:#1d3f6a">▭</span><span><strong>感知板</strong><small>全部光ってて、通って落ちるとストック+1（9桁まで）。1回まわすのに1、3回当たらないと2倍（最大128、128ではとても当たりやすい）</small></span></button>
 <button type="button" data-fx="starMedal" data-d="星のメダル：手前から落ちたら星がひとつ灯るよ。5つでせり出し（見本ではプッシャーの上に落とすよ）"><span class="ic" style="background:#fff3c8;color:#b07d1a">★</span><span><strong>星のメダル</strong><small>キラッと光りながら落ちて、カウンターの星がひとつ灯るよ。5つでせり出し</small></span></button>
 <button type="button" data-fx="bigPush" data-d="せり出し：少し暗くなって台がぐいーっと前へ。回収数がぽよん"><span class="ic" style="background:#9b97d6;color:#24256a">▼</span><span><strong>せり出し</strong><small>画面が少し暗くなって、台がぐいーっと前へ。ぜんぶ落ちて回収数がぽよん</small></span></button>
 <button type="button" data-fx="moonDrop" data-d="月の雫：手前から落ちたら左右に光のカーテンが降りて基本10秒ガード（メダルが落ちるたびに、その時点の設定時間ぶん残りに加算される。SHOPで延長できる）。切れる前にゆらゆら"><span class="ic" style="background:#9fe8ff;color:#1d5f80">☾</span><span><strong>月の雫</strong><small>台の左右に光のカーテンがふわっと降りて基本10秒ガード（取るたびに加算）。切れる前にゆらゆら</small></span></button>
@@ -393,9 +393,9 @@ const REEL_TICK=130,REEL_SPIN_MS=1300,REEL_STOP_MS=300,REEL_REACH_MS=2400;   // 
 const SPIN_MAX=999999999;            // ためておけるスロットのストック（9桁まで）
 const SPIN_STEP=3;   // 2026-12-11 ver1.2：数字がそろわない回が3回で消費段アップ（赤ランプは1・2個まで表示し、3回目で0へ）                   // この回数まわすごとに、1回に使うストックが2倍になる（1→2→4→8…）
 const SPIN_BASE=1;                   // 1回まわすのに使うストック（はじめ）。3回当たらないと2倍：1→2→4→8→16…
-const SPIN_LV_MAX=29;                // 2倍の上限（2^29 ＝ 536,870,912 で9桁におさまる）
-const NUM_HIT_P=[.07,.21,.27,.35,.44,.55,.65,.78];   // 2026-12-11 ver1.2 みう指示：通常段の数字・★・☾の3つ以上揃いを厳密計算で各約7%へ。高い段の数字目標と消費256確定、流れ星は維持   // 数字が3つ以上そろう確率（1回あたり）：2倍になった段ごと。数字がそろったら全部リセット。本実装 main-v2 で再調整（2026-12-09 みう決定「当たりにくさを更に少し下げて」＝少し当たりやすく）：旧 [.10,.16,.21,.27,.34,.42,.50,.60] を×1.3目安で持ち上げ、通常段（消費1）を .13 にした。通常段の実効は自然抽選率で決まるため、REEL_NUM_FOLLOW も .37→.45 に上げて自然率を約13%に合わせた（シミュレーション実測：自然率13.1%、消費1の実効13.0%、上段も各段ほぼ目標値どおり。消費256の確定当たりは SURE_COST 側で維持）
-const SURE_COST=256;                 // この消費（1→2→4→8→16→32→64→128→256）でまわす時は100%数字がそろう
+const SPIN_LV_MAX=7;                 // 2026-12-11 みう指示：消費と内部の当たりやすさは ×128（2^7）でMAX。MAXで外れ続けても段は上がらず、赤ランプだけ0から続く
+const NUM_HIT_P=[.07,.14,.21,.29,.39,.52,.68,.90];   // 2026-12-11 みう指示で再調整：数字3つ以上揃い（1回）は通常7%／×2 14%／×4 21%／×8 29%／×16 39%／×32 52%／×64 68%／×128 90%（MAXで3回なら99.9%）。★☾通常各約7%と流れ星は維持
+const SPIN_COST_MAX=128;             // 1回に使うストックの上限（SPIN_BASE*2^SPIN_LV_MAX）
 const TOWER_HIT_LV=3;                // 本実装 main-v1 で無効化（2026-12-09 みう決定で廃止）：旧「消費Lv≧3（消費8以上）で数字がそろうと塔のメダル1枚」経路はなしにし、出現はスロットの数字そろい枚数制（slotTowerMedals）に一本化した。旧値の記録としてだけ残し、payRun では使わない
 const TOWER_DROP_P=1/600;   // 本実装 main-v1 で無効化：上から落ちるコインが塔のメダルになる確率ドロップ（旧 1/600）は廃止し、出現経路はスロットの数字そろい（後述 slotTowerMedals）に一本化した。旧値の記録としてだけ残し、launch では使わない
 const STAR_DROP_P=1/600,MOON_DROP_P=1/600,METEOR_DROP_P=1/3000;   // 上から落ちる1枚が特別なメダルになる確率：星と月はたまに、流れ星メダルはもっとたまに（2026-12-10 みう決定で追加：濃い赤に✦の印、手前落ちで流れ星タイム発動）
@@ -405,9 +405,9 @@ const MOON_SEC=10;                    // 月の雫1枚でつくガードの秒�
 const REEL_MOON_FOLLOW=.25447;        // ver1.2：☾3つ以上揃い約7%に調整（左どなりが☾なら、この確率でまた☾）
 const REEL_MOON_P=.15;               // ☾で止まる確率（のこりは1〜9）
 const REEL_NUM_FOLLOW=.25994;   // 2026-12-11 ver1.2：通常段の数字自然率を厳密計算で約7.0000%に調整            // 数字が出る時、左どなりが数字ならこの確率で同じ数字になる（そろいやすさ。★☾の確率は変わらない）。本実装 main-v2 で調整（2026-12-09 みう決定で少し当たりやすく）：.37→.45。自然抽選だけで数字が3つ以上そろう率が約10%→約13%になり、NUM_HIT_P の通常段13%がそのまま実効になる（シミュレーション実測で確認）。※実際の抽選では下の REEL_NUM_FOLLOW_LV（段ごとの値）を使い、この値は通常段（消費1）の値と一致させてある
-const REEL_NUM_FOLLOW_LV=[.25994,.47,.49,.51,.53,.55,.57,.59,.59];   // 2026-12-11 ver1.2：通常段だけ変更、上段followは現行値   // 本実装 main-v2 で追加（2026-12-09 みう決定「消費が多くなっていくほど4つ・5つ・6つ揃いを当たりやすくして。1番低い確率はそのまま」）：follow 確率を消費の段（spinLv）ごとに少しずつ上げ、段が上がるほど数字の並びが長く伸びやすくする。通常段（消費1）は現行の .45 のまま不変
-const NUM_NAT_P_LV=[.07,.150604,.159247,.168020,.176912,.185916,.195022,.204221,.204221];   // 2026-12-11 ver1.2：★☾調整後の各段自然率を厳密計算で再計算し、上段の数字目標確率を維持   // 各段の follow 値での「自然抽選だけで数字が3つ以上そろう率」（シミュレーション実測）。follow を上げると自然率も上がるため、当たり率が NUM_HIT_P の目標どおりになるよう reelSpin の extra（足りない分の確率）をこの値で補正する。通常段は NUM_HIT_P[0]=.13 と一致
-const FORCED_LEN_W=[[80,20,0,0],[72,24,4,0],[64,27,8,1],[56,29,12,3],[48,30,16,6],[40,31,20,9],[33,31,23,13],[27,30,26,17],[22,29,28,21]];   // 本実装 main-v2 で追加（同上みう決定）：自然抽選でそろわなかった時に「足りない分」で並べる並びの長さ（3つ／4つ／5つ／6つ）の重みを段ごとに変え、段が上がるほど長い並びが出やすくする。通常段は現行どおり 3つ80%・4つ20%
+const REEL_NUM_FOLLOW_LV=[.25994,.44,.49,.51,.53,.55,.57,.59];   // 段が上がるほど同じ数字が続いて長い並びになりやすい。×2は旧.47だと自然率15.0604%で目標14%を超えるため.44（自然率13.7901%）へ調整し、他は現行の段別値を8段へ対応
+const NUM_NAT_P_LV=[.07,.137901,.159247,.168020,.176912,.185916,.195022,.204221];   // 各段followでの自然抽選だけの数字3つ以上揃い率（厳密DP）。reelSpinのextraをこの値で補正し、実効をNUM_HIT_Pどおりにする
+const FORCED_LEN_W=[[80,20,0,0],[72,24,4,0],[64,27,8,1],[56,29,12,3],[48,30,16,6],[40,31,20,9],[33,31,23,13],[22,29,28,21]];   // 「足りない分」で並べる長さ（3つ／4つ／5つ／6つ）の重み。段が上がるほど長く、MAX×128には旧最上段の重みを対応
 const numFollow=()=>REEL_NUM_FOLLOW_LV[Math.min(S.spinLv,REEL_NUM_FOLLOW_LV.length-1)];   // いまの段の follow 確率
 const numNatP=()=>NUM_NAT_P_LV[Math.min(S.spinLv,NUM_NAT_P_LV.length-1)];   // いまの段の自然率（extra 補正用）
 const forcedLenW=()=>FORCED_LEN_W[Math.min(S.spinLv,FORCED_LEN_W.length-1)];   // いまの段の「足りない分」の長さの重み
@@ -961,7 +961,7 @@ const FX={
     cells.forEach((c,i)=>{const k=REEL_SYMS.indexOf(String(c.textContent));if(k>=0)stripAt[i]=k;});   // いま見えている絵柄から順番どおりに回りはじめる
     const pick=prev=>{if(prev==='☾'&&Math.random()<REEL_MOON_FOLLOW)return '☾';const r=Math.random();return r<REEL_STAR_P?'★':r<REEL_STAR_P+REEL_MOON_P?'☾':(prev&&/[1-9]/.test(prev)&&Math.random()<numFollow())?prev:numDigit();};   // follow 確率は段ごと（numFollow）：段が上がるほど同じ数字が続いて長い並びになりやすい（本実装 main-v2 で変更 2026-12-09 みう決定）
     const res=[];for(let i=0;i<NREEL;i++)res.push(pick(res[i-1]));{const hasNum=()=>{for(let i=0;i<NREEL;){let j=i;while(j<NREEL&&res[j]===res[i])j++;if(j-i>=3&&/[1-9]/.test(res[i]))return true;i=j;}return false;};   // 段が上がるほど数字がそろいやすく：ふつうに決めてそろわなかったら、足りない分の確率で数字を並べる（長さは段ごとの重み FORCED_LEN_W：段が上がるほど4つ・5つ・6つが出やすい。本実装 main-v2 で変更 2026-12-09 みう決定。通常段は従来どおり3つ80%・4つ20%）
-     const want=spinCost()>=SURE_COST?1:NUM_HIT_P[Math.min(S.spinLv,NUM_HIT_P.length-1)],extra=Math.max(0,Math.min(1,(want-numNatP())/(1-numNatP())));   // extra は段ごとの自然率（numNatP）で補正し、当たる確率そのものは NUM_HIT_P の目標どおりに保つ（通常段は numNatP=NUM_HIT_P[0] なので従来と同一）
+     const want=NUM_HIT_P[Math.min(S.spinLv,NUM_HIT_P.length-1)],extra=Math.max(0,Math.min(1,(want-numNatP())/(1-numNatP())));   // extra は段ごとの自然率（numNatP）で補正し、当たる確率そのものは NUM_HIT_P の目標どおりに保つ（通常段は numNatP=NUM_HIT_P[0] なので従来と同一）
      if(!S.forceRes&&!hasNum()&&(want>=1||Math.random()<extra)){const w=forcedLenW();let len=6;{let rr=Math.random()*(w[0]+w[1]+w[2]+w[3]),acc=0;for(let k=0;k<4;k++){acc+=w[k];if(rr<acc){len=3+k;break;}}}const at=Math.floor(Math.random()*(NREEL-len+1)),d=numDigit();for(let k=0;k<len;k++)res[at+k]=d;}}
     if(S.forceRes){res.splice(0,NREEL,...S.forceRes.slice(0,NREEL));S.forceRes=null;}   // 見本ボタンの時は決まった絵柄   // 左から順に決める：数字はとなりに寄りやすい
     const show=(c,v)=>{c.textContent=v;c.classList.toggle('st',v==='★');c.classList.toggle('mn',v==='☾');const k=REEL_SYMS.indexOf(v);if(k>=0)stripAt[cells.indexOf(c)]=k;};   // 止まった絵柄の位置を覚えておく（次に回る時もそこから順番どおり）
@@ -1031,7 +1031,7 @@ const FX={
     cells.forEach(c=>c.classList.remove('hit'));reelsEl.classList.remove('rainbow');hideBanner();   // 止まった絵柄のまま、次に回るまで残す
     if(!free){   // 使うストックの倍増とリセット（見本ボタンの回は数えない）
       if(numHit){if(S.spinLv||S.costLv||S.spinCnt){S.costLv=0;S.spinLv=0;S.spinCnt=0;S.stockFx={t0:performance.now(),kind:'reset'};sfx.stockReset();}}   // 数字がそろった：消費も当たりやすさも最初にもどる
-      else if(++S.spinCnt>=SPIN_STEP){S.spinCnt=0;if(S.costLv<SPIN_LV_MAX)S.costLv++;S.spinLv++;{S.stockFx={t0:performance.now(),kind:'up'};sfx.stockUp(S.spinLv);}}}   // 3回はずれた：ランプを0へ戻し、使うストックが2倍、数字がそろいやすくなる
+      else if(++S.spinCnt>=SPIN_STEP){S.spinCnt=0;if(S.costLv<SPIN_LV_MAX)S.costLv++;if(S.spinLv<SPIN_LV_MAX)S.spinLv++;{S.stockFx={t0:performance.now(),kind:'up'};sfx.stockUp(S.spinLv);}}}   // 3回はずれた：ランプを0へ戻し、使うストックが2倍、数字がそろいやすくなる
     S.spinning=false;
   },
 
@@ -1617,7 +1617,7 @@ function drawStock(){                 // スロットのストック（数字）
     const g=ctx.createRadialGradient(STOCK_SX,STOCK_SY,2,STOCK_SX,STOCK_SY,40+30*ft);g.addColorStop(0,`rgba(159,232,255,${.7*a})`);g.addColorStop(1,'rgba(159,232,255,0)');
     ctx.fillStyle=g;ctx.fillRect(STOCK_SX-80,STOCK_SY-80,160,160);}
   if(fx&&fx.kind==='up'&&ft<1.2){const a=1-ft/1.2;const g=ctx.createRadialGradient(STOCK_SX,STOCK_SY,2,STOCK_SX,STOCK_SY,36);g.addColorStop(0,`rgba(255,155,208,${.55*a})`);g.addColorStop(1,'rgba(255,155,208,0)');ctx.fillStyle=g;ctx.fillRect(STOCK_SX-40,STOCK_SY-40,80,80);}
-  if(lv>0){   // 1回に使うストック（×2・×4…）：文字は段・演出にかかわらず常に濃い紫。光の演出より後に描いて薄くならないようにする（2026-12-11 みう指示）。12px（旧9pxの約1.33倍、同日みう指示「もうちょっと大きく」）。窓は桁数で横に伸びても常に中央（x0=STOCK_SX-tw2/2、金色5窓と芯が合う）で、窓は左右均等に広がり、赤ランプは左（lx=x0-12.2）・倍率は右（cx=x0+tw2+9）へ同じ移動幅で対称にずれる（窓の外端 x0-6／x0+tw2+6 からの隙間は左右とも3）ので、1〜9桁（SPIN_MAX）× ×256 でも重ならない
+  if(lv>0){   // 1回に使うストック（×2・×4…）：文字は段・演出にかかわらず常に濃い紫。光の演出より後に描いて薄くならないようにする（2026-12-11 みう指示）。12px（旧9pxの約1.33倍、同日みう指示「もうちょっと大きく」）。窓は桁数で横に伸びても常に中央（x0=STOCK_SX-tw2/2、金色5窓と芯が合う）で、窓は左右均等に広がり、赤ランプは左（lx=x0-12.2）・倍率は右（cx=x0+tw2+9）へ同じ移動幅で対称にずれる（窓の外端 x0-6／x0+tw2+6 からの隙間は左右とも3）ので、1〜9桁（SPIN_MAX）× ×128 でも重ならない
     const ct='×'+(2**lv),cx=x0+tw2+9;
     ctx.font='12px "DotGothic16",monospace';ctx.globalAlpha=1;ctx.fillStyle='#28235f';
     ctx.fillText(ct,cx,STOCK_SY+.5);
@@ -1920,7 +1920,7 @@ function loadGame(){
   S.hand=S.shown=num(d.hand,S.hand);bank=Math.floor(num(d.bank,0)/BANK_OUT)*BANK_OUT;
   if(d.shop)for(const k in SHOP)SHOP[k]=Math.min(5,Math.floor(num(d.shop[k],0)));
   S.stars=Math.min(pipEls.length,Math.floor(num(d.stars,S.stars)));pipEls.forEach((e,i)=>e.classList.toggle('on',i<S.stars));
-  S.spinQ=Math.floor(num(d.spinQ,0));S.sensorCnt=Math.min(4,Math.floor(num(d.sensorCnt,0)));S.spinLv=Math.floor(num(d.spinLv,0));S.costLv=Math.floor(num(d.costLv,0));S.spinCnt=Math.max(0,Math.min(SPIN_STEP-1,Math.floor(num(d.spinCnt,0))));   // ver1.2：旧セーブの3・4は段を勝手に上げず2個点灯へ丸め、次のハズレで段上げ
+  S.spinQ=Math.floor(num(d.spinQ,0));S.sensorCnt=Math.min(4,Math.floor(num(d.sensorCnt,0)));S.spinLv=Math.min(SPIN_LV_MAX,Math.floor(num(d.spinLv,0)));S.costLv=Math.min(SPIN_LV_MAX,Math.floor(num(d.costLv,0)));S.spinCnt=Math.max(0,Math.min(SPIN_STEP-1,Math.floor(num(d.spinCnt,0))));   // ver1.2：旧セーブの3・4は段を勝手に上げず2個点灯へ丸め、次のハズレで段上げ
   S.auto=!!d.auto;autoBtn.setAttribute('aria-pressed',String(S.auto));autoBtn.classList.toggle('off',!S.auto);
   SND.on=d.snd!==false;sndBtn.setAttribute('aria-pressed',String(SND.on));sndBtn.classList.toggle('off',!SND.on);
   const rest=Math.min(60000,num(d.bonusRest,0));if(rest>0)bonusAt=performance.now()-(60000-rest);
