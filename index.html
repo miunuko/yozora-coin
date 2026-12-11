@@ -637,10 +637,10 @@ function landSE(w=0){const b=SND.buf&&SND.buf.drop;if(!b)return sfx.drop(w);
 const FALL_LAG=.5;   // 手前落ちの音のラグ（2026-12-10 みう指示「0.5秒のラグをつくって」）：盤からコインが落ちた直後ではなく、0.5秒遅れて鳴らす。音の再生スケジュール側（AudioContext の開始時刻）にだけ足し、枚数カウントや手持ち加算などの進行タイミングは変えない
 function fallChime(n=1,w=0){const b=SND.buf&&SND.buf.land;if(!b)return;   // 手前落ちに重ねる候補3「coin clink」のチャリン（SE_B64.land を再利用）。落ちた枚数分（最大5つ）を 45ms 間隔＋小さなランダムでずらして鳴らし、ジャラジャラ感を足す（2026-12-10 みう指示「追加してみてジャラジャラするかな」）。1枚の時は1つだけの控えめさ。既存の splash／pile は消さずに重ねる。音量は全体が突出しないよう約 .22。w は開始までの遅れ（手前落ちは FALL_LAG を渡して一式 0.5 秒遅らせる）
   const m=Math.min(n,5);for(let i=0;i<m;i++)play(b,.35*(.85+Math.random()*.3),.96+Math.random()*.08,w+i*.045+Math.random()*.02);}
-let TONE_K=1;const SE_WIN_K=5.04,SE_STOP_K=1.5,SE_REACH_K=2;   // 揃った時の音（ファンファーレ・当たりの音・流れ星タイムで揃ったキラーン）は2026-12-12 みう指示で1.4→1.68→2.52→5.04（最後は「リーチと揃った時の音がまだ小さいから2倍」）。SE_REACH_K はリーチの音（始まりのピロッ sfx.reach と、リーチ中リールが1コマ進むカッ sfx.tick。どちらも共通の teaseRoll からだけ鳴るので流れ星タイムの抽選も同じ）だけを2倍にする。SE_STOP_K はリールが1つ止まる音だけ1.5倍のまま。どれも tone() にだけ効くので、リーチ外れのしょんぼり音・UI・コインの音（ファンファーレに重なるコインの雨も含む）・センサーはそのまま。ふつうの回転中の音はもともと無く、tick はリーチ専用。流れ星タイムで揃ったキラーンは揃った音側（loud）で2倍になるので二重には掛けない
+let TONE_K=1;const SE_WIN_K=6.048,SE_STOP_K=1.5,SE_REACH_K=2.4;   // 揃った時の音（ファンファーレ・当たりの音・流れ星タイムで揃ったキラーン）は2026-12-12 みう指示で1.4→1.68→2.52→5.04→6.048（最後はさらに1.2倍）。SE_REACH_K はリーチの音（始まりのピロッ sfx.reach と、リーチ中リールが1コマ進むカッ sfx.tick。どちらも共通の teaseRoll からだけ鳴るので流れ星タイムの抽選も同じ）だけを2.4倍にする。SE_STOP_K はリールが1つ止まる音だけ1.5倍のまま。どれも tone() にだけ効くので、リーチ外れのしょんぼり音・UI・コインの音（ファンファーレに重なるコインの雨も含む）・センサーはそのまま。ふつうの回転中の音はもともと無く、tick はリーチ専用。流れ星タイムで揃ったキラーンは揃った音側（loud）で2倍になるので二重には掛けない
 const loud=f=>{TONE_K=SE_WIN_K;try{f();}finally{TONE_K=1;}};
 const stopLoud=f=>{const q=TONE_K;TONE_K=q*SE_STOP_K;try{f();}finally{TONE_K=q;}};   // リール停止音だけ1.5倍（元の倍率に戻すので、ほかの音へ漏れない）
-const reachLoud=f=>{const q=TONE_K;TONE_K=q*SE_REACH_K;try{f();}finally{TONE_K=q;}};   // リーチの音だけ2倍（元の倍率に戻すので、ほかの音へ漏れない）
+const reachLoud=f=>{const q=TONE_K;TONE_K=q*SE_REACH_K;try{f();}finally{TONE_K=q;}};   // リーチの音だけ2.4倍（元の倍率に戻すので、ほかの音へ漏れない）
 function tone(f,dur,vol=.12,type='triangle',when=0,f2){   // 「ピン」「ポロン」用の短い音
   vol*=TONE_K;
   if(!SND.on||!SND.ctx)return;const c=SND.ctx,t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();
