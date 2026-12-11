@@ -289,7 +289,7 @@ body.rm #noteBtn.new{animation:none}
 <li>特殊なメダル（星・月・塔・流れ星）は、手前に落ちた時だけ効果が出るよ。横から落ちると消えるだけ。</li>
 <li>+300 ボタンは、手持ちが 0 になったら押せるよ（1分に1回まで）。</li>
 <li>虹色コイン：たまに虹色のコインが落ちてくるよ。手前に落ちると +500。</li>
-<li>空の月は、ほんとの今日の月の形だよ。満月の夜（前後1日くらい）は月がふんわり光って、流れ星メダルが1.3倍出やすくなる。</li>
+<li>空の月は、ほんとの今日の月の形だよ。満月の夜（前後1日くらい）は月がふんわり光って、特殊コインが1.3倍出やすくなる。</li>
 <li>台に描いてある星座の星は、記録をひとつ達成するごとに光るよ（星ひとつで +200）。星座の星がぜんぶ光ると完成で +2,000。どの記録でどの星が光るかは、記録ノートの星座図鑑で見られるよ。</li>
 <li>SHOPのいちばん下に「飾り」の棚があるよ。コインで買うと、空や雲の上、台の横に飾られるよ（24種類）。買ったものは押すたびに飾る／しまうを切りかえられるよ。</li>
 <li>記録ノートの「実績」には、SHOPのレベルをぜんぶMAXにする、飾りをぜんぶ買う、の2つがあるよ。とれたらお祝いして、とった日が書かれるよ。</li>
@@ -350,7 +350,7 @@ body.rm #noteBtn.new{animation:none}
 <button type="button" data-fx="decoAll" data-d="飾りコレクション：24種類の飾りをぜんぶ出して見るよ（見本。買ったことにはならない。もう一度押すともどる）"><span class="ic" style="background:#2b2a66;color:#ff9ec2">✿</span><span><strong>飾りをぜんぶ見る</strong><small>見本。もう一度でもどる</small></span></button>
 <button type="button" data-fx="achDemo" data-d="実績：SHOPのレベルをぜんぶMAXにした時や、飾りをぜんぶ買った時のお祝い（見本。記録にはならない）。ごほうびのトロフィーは「飾りをぜんぶ見る」で見られるよ"><span class="ic" style="background:#f6c94f;color:#7a4f10">♛</span><span><strong>実績のお祝い</strong><small>見本</small></span></button><button type="button" data-fx="allAch" data-d="全実績解除：星座図鑑の星13個を順番にともして（ふつうと同じく星ひとつ +200、星座完成 +2,000）、実績2つも達成にして、ごほうびのトロフィーを受け取るところまで進むよ。記録に残るので、元にもどすときは初期化してね"><span class="ic" style="background:#f6c94f;color:#7a4f10">★</span><span><strong>全実績解除</strong><small>記録に残る</small></span></button>
 <button type="button" data-fx="zukanDemo" data-d="星座図鑑：台の星座の星がひとつ光るよ。星座の星がぜんぶ光ると完成（見本。記録とは関係なくともる）"><span class="ic" style="background:#2b2a66;color:#f6c94f">★</span><span><strong>星をともす</strong><small>見本。押すたびにひとつ</small></span></button>
-<button type="button" data-fx="fullMoonDemo" data-d="満月の夜：月のまわりがふんわり光って、流れ星メダルが1.3倍出やすくなるよ（もう一度押すと今日の月にもどる）"><span class="ic" style="background:#2b2a66;color:#fff3c8">○</span><span><strong>満月の夜</strong><small>見本。もう一度で今日の月</small></span></button>
+<button type="button" data-fx="fullMoonDemo" data-d="満月の夜：月のまわりがふんわり光って、特殊コインが1.3倍出やすくなるよ（もう一度押すと今日の月にもどる）"><span class="ic" style="background:#2b2a66;color:#fff3c8">○</span><span><strong>満月の夜</strong><small>見本。もう一度で今日の月</small></span></button>
 <button type="button" data-fx="add100k" data-d="10万コイン取得：手持ちに100,000コインを足すよ（デバッグ用）"><span class="ic" style="background:#f6c94f;color:#7a4f10">＋</span><span><strong>10万コイン取得</strong><small>手持ちに100,000コイン</small></span></button>
 </div>
 </div>
@@ -416,7 +416,7 @@ const numDigit=()=>{const r=Math.random()*(8+NUM_7_W);if(r<NUM_7_W)return '7';co
 const AWAY_MIN_SEC=180,AWAY_PER_MIN=5,AWAY_CAP_MIN=12*60;   // 追加機能A 2026-12-11 お留守番ボーナス（みう選択）：3分以上はなれていたら、はなれていた1分につき5枚。上限は12時間分（3600枚）
 const RAINBOW_P=1/3000,RAINBOW_VALUE=500;   // 追加機能A 2026-12-11 虹色コイン（みう「虹色コインだけ追加で100コイン分」）：上から落ちる1枚が虹色になる確率と、手前に落ちた時の価値
 const SYNODIC=29.530588853,NEWMOON_REF=Date.UTC(2000,0,6,18,14);   // 追加機能B 2026-12-11 ほんとの月の満ち欠け（みう選択）：朔望月の長さと、基準の新月（2000年1月6日 18:14 UTC）
-const FULLMOON_HALF=.04,FULLMOON_METEOR_MUL=1.3;   // 満月の夜＝満月の前後およそ1.2日（月の周期の±4%）。その間は流れ星メダルの出やすさが1.3倍
+const FULLMOON_HALF=.04,FULLMOON_METEOR_MUL=1.3;   // 満月の夜＝満月の前後およそ1.2日（月の周期の±4%）。その間は特殊コイン（星・月・流れ星・虹色）の出やすさが1.3倍
 let moonForce=null;   // デバッグの「満月の夜（見本）」用：数字が入っている間はその月齢で表示する
 const moonPhase=()=>moonForce??((((Date.now()-NEWMOON_REF)/864e5/SYNODIC)%1)+1)%1;   // 0＝新月、0.5＝満月
 const isFullMoon=()=>Math.abs(moonPhase()-.5)<=FULLMOON_HALF;
@@ -541,11 +541,11 @@ const glintAt=(c,col,n,spd)=>{const [X,Y,s]=P(c.x,c.y);glint(X,Y-((c.onTop?PH:0)
 function launch(side,kind,fx){            // 上から1枚落とす（side 0=左半分 1=右半分。fx を渡すと落下X位置をその値にする：同時投入のバラけ用）
   REC.drops++;   // 追加機能B 記録ノート：落としたコインの数（タップと自動）
   const mid=(DROP_L+DROP_R)/2,x=fx??(side?rnd(mid,DROP_R):rnd(DROP_L,mid));
-  if(!kind){const u=Math.random();   // たまに特別なメダルが混ざる（塔のメダルは本実装 main-v1 で確率ドロップ廃止：スロットの数字そろいでのみ出る）
-    if(u<STAR_DROP_P*medalMul())return FX.starMedal(false,x);
-    if(u<(STAR_DROP_P+MOON_DROP_P)*medalMul())return FX.moonDrop(false,x);
-    if(u<(STAR_DROP_P+MOON_DROP_P)*medalMul()+METEOR_DROP_P*medalMul()*(isFullMoon()?FULLMOON_METEOR_MUL:1))return FX.meteorMedal(false,x);   // 追加機能B：満月の夜は流れ星メダルが1.3倍出やすい
-    if(Math.random()<RAINBOW_P)return FX.rainbowCoin(x);}   // 追加機能A：たまに虹色コイン   // 星・月・流れ星の確率は SHOP のメダル率ランク倍率込み
+  if(!kind){const u=Math.random(),fm=isFullMoon()?FULLMOON_METEOR_MUL:1;   // たまに特別なメダルが混ざる（塔のメダルは本実装 main-v1 で確率ドロップ廃止：スロットの数字そろいでのみ出る）
+    if(u<STAR_DROP_P*medalMul()*fm)return FX.starMedal(false,x);
+    if(u<(STAR_DROP_P+MOON_DROP_P)*medalMul()*fm)return FX.moonDrop(false,x);
+    if(u<(STAR_DROP_P+MOON_DROP_P+METEOR_DROP_P)*medalMul()*fm)return FX.meteorMedal(false,x);   // 追加機能B：満月の夜は特殊コインが1.3倍出やすい
+    if(Math.random()<RAINBOW_P*fm)return FX.rainbowCoin(x);}   // 追加機能A：たまに虹色コイン   // 星・月・流れ星の確率は SHOP のメダル率ランク倍率込み
   return dropCoin(kind||coinKind(),x);
 }
 function launchSpread(side,n){            // 同時投入（自動投入だけに適用）：選ばれた側の範囲を n 等分し、各区間の真ん中あたりに位置をバラけさせて、ほぼ同時に落とす（2026-12-10 みう指示：今は同じ位置に重なって落ちているので、なるべく同時に・位置をバラけさせて。手動タップは同時投入の対象外＝常に1枚）
@@ -1861,7 +1861,7 @@ function renderNote(){   // 追加機能B：記録ノートの中身
     row('7そろい',f(REC.sevens)+' 回')+
     row('7が6つそろい',f(REC.six7)+' 回','流れ星タイムの分も入るよ')+
     row('流れ星タイム',f(REC.meteors)+' 回','当たり（3つ以上）は '+f(REC.meteorHits)+' 回')+
-    (isFullMoon()?`<p class="shop-note">今夜は満月。流れ星メダルが1.3倍出やすいよ。</p>`:`<p class="shop-note">満月の夜は、流れ星メダルが1.3倍出やすくなるよ。</p>`);
+    (isFullMoon()?`<p class="shop-note">今夜は満月。特殊コインが1.3倍出やすいよ。</p>`:`<p class="shop-note">満月の夜は、特殊コインが1.3倍出やすくなるよ。</p>`);
 }
 function setNote(open){
   if(open&&!shopEl.hidden)setShop(false);
