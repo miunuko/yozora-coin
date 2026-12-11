@@ -708,7 +708,7 @@ function sensorHit(c){                // 感知板の上を通って下に落ち
   reelsEl.classList.remove('ping');void reelsEl.offsetWidth;reelsEl.classList.add('ping');
   S.sensorCnt++;if(S.sensorCnt>=5){S.sensorCnt=0;if(S.spinQ<SPIN_MAX)S.spinQ++;}
 }
-const REC={trophyAt:0,six7:0,shopMaxAt:0,decoAllAt:0,fullMoon:0,best:0,maxHand:0,drops:0,pushes:0,crumbles:0,numHits:0,longest:0,sevens:0,meteors:0,meteorHits:0,rainbows:0,okaeri:0,okaeriTotal:0,total:0};   // 追加機能B 記録ノート（セーブにも入る）。total＝累計で稼いだコイン（2026-12-12 みう決定で飾りの自動開放用に追加）
+const REC={trophyAt:0,six7:0,shopMaxAt:0,decoAllAt:0,fullMoon:0,best:0,maxHand:0,drops:0,pushes:0,crumbles:0,numHits:0,longest:0,sevens:0,meteors:0,meteorHits:0,rainbows:0,okaeri:0,okaeriTotal:0,returns:0,total:0};   // 追加機能B 記録ノート（セーブにも入る）。total＝累計で稼いだコイン（2026-12-12 みう決定で飾りの自動開放用に追加）。returns＝セーブがある状態で開き直した回数（同日みう希望：実績「おかえり」はページ更新1回でも出る。okaeri／okaeriTotal は今までどおりお留守番ボーナスを受け取った回数と合計）
 let comboSum=0,comboT=-1e9;var noteBtnEl;
 function gainCoins(v){if(!(v>0))return;S.hand+=v;REC.total+=v;}   // ゲームで得たコインの加算は全部ここを通す（回収・虹色・せり出し・星座報酬・お留守番・+300）。初期の3,000、貯金の出し入れ（移動なだけ）、デバッグの+10万は累計に入れない
 function recordGain(v){const now=performance.now();comboSum=now-comboT<=COMBO_GAP?comboSum+v:v;comboT=now;if(comboSum>REC.best){REC.best=comboSum;if(REC.best>=300&&noteBtnEl)noteBtnEl.classList.add('new');}}   // 1.5秒以内につづいた回収をまとめて「一撃」。記録をこえたらノートのアイコンがきらっ
@@ -1406,7 +1406,7 @@ const bg=document.createElement('canvas');bg.width=SW*PXS;bg.height=SH*PXS;
 const CONS=[[[40,90],[95,140],[70,215],[130,250],[55,300]],[[255,100],[310,150],[285,215],[335,270],[300,330]],[[150,330],[205,360],[250,330]]].map(k=>k.map(([a,b])=>[a*K,b*K]));   // 台の星座（左・右・手前）。星の順番＝下の ZUKAN の順番
 const ZUKAN=[   // 名前と条件はノートの中だけに出る（盤面は光で見せる）
   {name:'コインの川',stars:[['最高の一撃 300枚',()=>REC.best>=300],['虹色コインを1枚',()=>REC.rainbows>=1],['手持ち 10,000枚',()=>REC.maxHand>=1e4],['最高の一撃 1,000枚',()=>REC.best>=1000],['手持ち 50,000枚',()=>REC.maxHand>=5e4]]},
-  {name:'月のはしご',stars:[['タワー崩し 1回',()=>REC.crumbles>=1],['おかえり 1回',()=>REC.okaeri>=1],['せり出し 10回',()=>REC.pushes>=10],['タワー崩し 10回',()=>REC.crumbles>=10],['せり出し 20回',()=>REC.pushes>=20]]},
+  {name:'月のはしご',stars:[['タワー崩し 1回',()=>REC.crumbles>=1],['おかえり 1回（更新でもOK）',()=>REC.okaeri>=1||REC.returns>=1],['せり出し 5回',()=>REC.pushes>=5],['タワー崩し 10回',()=>REC.crumbles>=10],['せり出し 10回',()=>REC.pushes>=10]]},
   {name:'ちいさな王冠',stars:[['数字そろい 1回',()=>REC.numHits>=1],['7そろい 1回',()=>REC.sevens>=1],['流れ星タイムの当たり 1回',()=>REC.meteorHits>=1]]},
 ];
 const ZK_STAR=200,ZK_DONE=2000;
@@ -1964,7 +1964,7 @@ function renderNote(){   // 追加機能B：記録ノートの中身
     row('いちばん多かった手持ち',f(REC.maxHand)+' 枚')+
     row('落としたコイン',f(REC.drops)+' 枚')+
     row('虹色コイン',f(REC.rainbows)+' 枚')+
-    row('おかえり',f(REC.okaeri)+' 回',REC.okaeri?'もらったのは合計 '+f(REC.okaeriTotal)+' 枚':'')+
+    row('お留守番ボーナス',f(REC.okaeri)+' 回',REC.okaeri?'もらったのは合計 '+f(REC.okaeriTotal)+' 枚':'3分以上はなれていたらもらえるよ')+
     row('累計で稼いだコイン',f(REC.total)+' 枚','飾りはこの累計で開放されるよ')+
     row('飾り',DECO_DEF.filter(d=>DECO[d.id]).length+' / '+DECO_DEF.length)+
     `<div class="nsec px">台</div>`+
@@ -2040,6 +2040,7 @@ function loadGame(){
     const shopSpent=Object.values(SHOP).reduce((a,lv)=>a+SHOP_PRICE.slice(0,lv).reduce((x,y)=>x+y,0),0);
     const decoSpent=DECO_DEF.filter(e=>DECO[e.id]).reduce((a,e)=>a+e.price,0);
     REC.total=Math.max(0,Math.floor(S.hand)+bank-3000+shopSpent+decoSpent+REC.drops,REC.maxHand-3000);}
+  REC.returns++;   // セーブがある状態で開き直した（ページ更新・開き直し）。実績「おかえり」はこれ1回でも出る（2026-12-12 みう希望）。お留守番ボーナス自体は今までどおり3分以上はなれていた時だけ
   checkDeco();   // 移行した累計（や前回の続き）で届いている飾りを開放してから画面を作る
   updBank(0);renderShop();
   if(typeof d.at==='number'&&isFinite(d.at)){const n=awayBonus(Date.now()-d.at);if(n>0)setTimeout(()=>welcomeBack(n),900);}   // 追加機能A：前に閉じてからの時間でお留守番ボーナス
