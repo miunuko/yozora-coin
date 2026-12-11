@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>夜空のコイン落とし ver1.1</title>
+<title>夜空のコイン落とし ver1.2</title>
 <meta name="claude:search" content="夜空と月がテーマのコイン落とし（コインプッシャー）のブラウザゲーム。タップでコインを落とし、プッシャーで押し出して手持ちを増やす。スロット、流れ星タイム、コインタワー、SHOPのアップグレードがある。ドット絵風の夜空の台。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -288,7 +288,7 @@ body.rm #noteBtn.new{animation:none}
 <li>スロットは1回まわすたびにストックを消費（1→2→4→8…と5回はずれるごとに2倍、数字がそろうと 1 にもどる。256 の回は必ず数字がそろう）。</li>
 <li>特殊なメダル（星・月・塔・流れ星）は、手前に落ちた時だけ効果が出るよ。横から落ちると消えるだけ。</li>
 <li>+300 ボタンは、手持ちが 0 になったら押せるよ（1分に1回まで）。</li>
-<li>虹色コイン：たまに虹色のコインが落ちてくるよ。手前に落ちると +100。</li>
+<li>虹色コイン：たまに虹色のコインが落ちてくるよ。手前に落ちると +500。</li>
 <li>空の月は、ほんとの今日の月の形だよ。満月の夜（前後1日くらい）は月がふんわり光って、流れ星メダルが2倍出やすくなる。</li>
 <li>台に描いてある星座の星は、記録をひとつ達成するごとに光るよ（星ひとつで +200）。星座の星がぜんぶ光ると完成で +2,000。どの記録でどの星が光るかは、記録ノートの星座図鑑で見られるよ。</li>
 <li>SHOPのいちばん下に「飾り」の棚があるよ。コインで買うと、空や雲の上、台の横に飾られるよ（24種類）。買ったものは押すたびに飾る／しまうを切りかえられるよ。</li>
@@ -345,7 +345,7 @@ body.rm #noteBtn.new{animation:none}
 <button type="button" data-fx="demo4" data-d="4つそろい：リールがぴかっ、画面がぱっと光るよ"><span class="ic" style="background:#ffd0dd;color:#7a1f4f">4</span><span><strong>4つそろい</strong><small>画面がぱっと光る</small></span></button>
 <button type="button" data-fx="demo5" data-d="5つそろい：ゆれて、光の筋と紙ふぶき"><span class="ic" style="background:#ff9bd0;color:#4a1a55">5</span><span><strong>5つそろい</strong><small>ゆれて光の筋と紙ふぶき</small></span></button>
 <button type="button" data-fx="demo6" data-d="6つそろい：全部そろうといちばん派手。7が6つでジャックポット！虹色のリール、虹の光が3回、流れ星、紙ふぶきどっさり、ゴールド192枚＋束57個"><span class="ic" style="background:#ff5f7a;color:#fff">6</span><span><strong>6つそろい</strong><small>ジャックポット！いちばん派手</small></span></button>
-<button type="button" data-fx="rainbowCoin" data-d="虹色コイン：たまに上から落ちてくる虹色のコイン。手前に落ちると +100"><span class="ic" style="background:linear-gradient(135deg,#ff5f7a,#f6e04f,#6ee07a,#5fb8ff,#b07aff);color:#fff">☾</span><span><strong>虹色コイン</strong><small>手前に落ちると +100</small></span></button>
+<button type="button" data-fx="rainbowCoin" data-d="虹色コイン：たまに上から落ちてくる虹色のコイン。手前に落ちると +500"><span class="ic" style="background:linear-gradient(135deg,#ff5f7a,#f6e04f,#6ee07a,#5fb8ff,#b07aff);color:#fff">☾</span><span><strong>虹色コイン</strong><small>手前に落ちると +500</small></span></button>
 <button type="button" data-fx="okaeriDemo" data-d="おかえり：閉じていた間のお留守番ボーナス（見本は1時間はなれていた時の +300）"><span class="ic" style="background:#fff3c8;color:#b07d1a">☾</span><span><strong>おかえり</strong><small>1時間はなれていた時の見本</small></span></button>
 <button type="button" data-fx="decoAll" data-d="飾りコレクション：24種類の飾りをぜんぶ出して見るよ（見本。買ったことにはならない。もう一度押すともどる）"><span class="ic" style="background:#2b2a66;color:#ff9ec2">✿</span><span><strong>飾りをぜんぶ見る</strong><small>見本。もう一度でもどる</small></span></button>
 <button type="button" data-fx="achDemo" data-d="実績：SHOPのレベルをぜんぶMAXにした時や、飾りをぜんぶ買った時のお祝い（見本。記録にはならない）。ごほうびのトロフィーは「飾りをぜんぶ見る」で見られるよ"><span class="ic" style="background:#f6c94f;color:#7a4f10">♛</span><span><strong>実績のお祝い</strong><small>見本</small></span></button><button type="button" data-fx="allAch" data-d="全実績解除：星座図鑑の星13個を順番にともして（ふつうと同じく星ひとつ +200、星座完成 +2,000）、実績2つも達成にして、ごほうびのトロフィーを受け取るところまで進むよ。記録に残るので、元にもどすときは初期化してね"><span class="ic" style="background:#f6c94f;color:#7a4f10">★</span><span><strong>全実績解除</strong><small>記録に残る</small></span></button>
@@ -398,7 +398,7 @@ const NUM_HIT_P=[.09,.21,.27,.35,.44,.55,.65,.78];   // 2026-12-11 みう指示�
 const SURE_COST=256;                 // この消費（1→2→4→8→16→32→64→128→256）でまわす時は100%数字がそろう
 const TOWER_HIT_LV=3;                // 本実装 main-v1 で無効化（2026-12-09 みう決定で廃止）：旧「消費Lv≧3（消費8以上）で数字がそろうと塔のメダル1枚」経路はなしにし、出現はスロットの数字そろい枚数制（slotTowerMedals）に一本化した。旧値の記録としてだけ残し、payRun では使わない
 const TOWER_DROP_P=1/600;   // 本実装 main-v1 で無効化：上から落ちるコインが塔のメダルになる確率ドロップ（旧 1/600）は廃止し、出現経路はスロットの数字そろい（後述 slotTowerMedals）に一本化した。旧値の記録としてだけ残し、launch では使わない
-const STAR_DROP_P=1/120,MOON_DROP_P=1/150,METEOR_DROP_P=1/240;   // 上から落ちる1枚が特別なメダルになる確率：星と月はたまに、流れ星メダルはもっとたまに（2026-12-10 みう決定で追加：濃い赤に✦の印、手前落ちで流れ星タイム発動）
+const STAR_DROP_P=1/120,MOON_DROP_P=1/150,METEOR_DROP_P=1/2400;   // 上から落ちる1枚が特別なメダルになる確率：星と月はたまに、流れ星メダルはもっとたまに（2026-12-10 みう決定で追加：濃い赤に✦の印、手前落ちで流れ星タイム発動）
 const spinCost=()=>SPIN_BASE*2**S.costLv;      // いま1回まわすのに使うストック（spinLv＝当たりやすさの段、costLv＝消費の段。ストックが足りない時は消費だけ1にもどる）
 const REEL_STAR_P=.3;                // リール1コマが★で止まる確率
 const MOON_SEC=10;                    // 月の雫1枚でつくガードの秒数（つづけて取るとたされる）。本実装 main-v1 で変更（2026-12-09 みう決定）：基本持続を60秒→10秒に短縮。SHOP「月の雫 延長」のランクで +5秒ずつ伸びる（Lv5で35秒）
@@ -414,7 +414,7 @@ const forcedLenW=()=>FORCED_LEN_W[Math.min(S.spinLv,FORCED_LEN_W.length-1)];   /
 const NUM_7_W=2/3;   // ver.2調整26 2026-12-11 みう指示「ラッキー7の確率だけ少し下げて、流星は据え置き」：通常スロットで新しく引く数字のうち7の重みだけ他の数字の2/3にする（7の出る率 1/9=11.1% → 約7.7%）。流れ星タイムの数字の抽選（7が3倍）はそのまま
 const numDigit=()=>{const r=Math.random()*(8+NUM_7_W);if(r<NUM_7_W)return '7';const k=Math.floor(r-NUM_7_W);return String(k<6?k+1:k+2);};   // 通常スロット用の数字の抽選（1〜9、7だけ軽め）
 const AWAY_MIN_SEC=180,AWAY_PER_MIN=5,AWAY_CAP_MIN=12*60;   // 追加機能A 2026-12-11 お留守番ボーナス（みう選択）：3分以上はなれていたら、はなれていた1分につき5枚。上限は12時間分（3600枚）
-const RAINBOW_P=1/300,RAINBOW_VALUE=100;   // 追加機能A 2026-12-11 虹色コイン（みう「虹色コインだけ追加で100コイン分」）：上から落ちる1枚が虹色になる確率と、手前に落ちた時の価値
+const RAINBOW_P=1/3000,RAINBOW_VALUE=500;   // 追加機能A 2026-12-11 虹色コイン（みう「虹色コインだけ追加で100コイン分」）：上から落ちる1枚が虹色になる確率と、手前に落ちた時の価値
 const SYNODIC=29.530588853,NEWMOON_REF=Date.UTC(2000,0,6,18,14);   // 追加機能B 2026-12-11 ほんとの月の満ち欠け（みう選択）：朔望月の長さと、基準の新月（2000年1月6日 18:14 UTC）
 const FULLMOON_HALF=.04,FULLMOON_METEOR_MUL=2;   // 満月の夜＝満月の前後およそ1.2日（月の周期の±4%）。その間は流れ星メダルの出やすさが2倍
 let moonForce=null;   // デバッグの「満月の夜（見本）」用：数字が入っている間はその月齢で表示する
@@ -690,7 +690,7 @@ function recordAway(n){REC.okaeri++;REC.okaeriTotal+=n;}
 function fallCoin(c,front,fadeOnly=false){
   S.falls.push({x:c.x,y:c.y,kind:c.kind,t:0,front,fadeOnly,dir:c.x<WW/2?-1:1});
   if(front&&(c.kind==='g'||c.kind==='s'||c.kind==='goldBundle')){const v=c.kind==='g'?GOLD_VALUE:c.kind==='s'?SILVER_VALUE:BUNDLE_VALUE;S.hand+=v;recordGain(v);if(!fadeOnly)sfx.fall(1);if(S.pushing)S.collect+=v;}   // 金10・銀1・束（綴り）100＝金10枚×10枚分（単価は100のまま。束は配当に上乗せされるボーナスで、落下時の加算値は従来どおり100。本実装 main-v2 2026-12-09 みう決定：基本バラ＋束は上乗せ）。束も金と同じ流れで加算・回収カウントに乗せる
-  if(front&&c.kind==='rainbow'){S.hand+=RAINBOW_VALUE;REC.rainbows++;recordGain(RAINBOW_VALUE);if(S.pushing)S.collect+=RAINBOW_VALUE;if(!fadeOnly){sfx.fall(1);sfx.kiran(3);const [X,Y]=P(c.x,F);for(let k=0;k<6;k++)glint(X,Y,RBW[k],reduced()?1:3,90);}}   // 追加機能A：虹色コインは +100、虹色のきらっとキラーン
+  if(front&&c.kind==='rainbow'){S.hand+=RAINBOW_VALUE;REC.rainbows++;recordGain(RAINBOW_VALUE);if(S.pushing)S.collect+=RAINBOW_VALUE;if(!fadeOnly){sfx.fall(1);sfx.kiran(3);const [X,Y]=P(c.x,F);for(let k=0;k<6;k++)glint(X,Y,RBW[k],reduced()?1:3,90);}}   // 追加機能A：虹色コインは +500、虹色のきらっとキラーン
   if(!front)return;                                     // 特殊なメダルは手前から落ちた時だけ効果が出る（横から落ちたら消えるだけ）
   if(c.kind==='tower'){if(S.towers.length<TOWER_MAX)S.towerQ++;}   // 塔のメダル：タワーが3本未満の時だけ順番待ちに積んで建てる。既に3本建っていたら建てず・ストックせず、そのまま終了（みう決定 2026-12-09：タワーはストックしない）
   else if(c.kind==='star'){gotFront(c,'#fffbe6');if(S.stars<5){lightStar(S.stars);S.stars++;}if(S.stars>=5&&!S.pushing)S.pushQ=true;}   // 星のメダル：星がひとつ灯る、5つでせり出し
