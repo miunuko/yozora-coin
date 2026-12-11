@@ -1467,7 +1467,7 @@ function drawReward(tm){   // ごほうびのトロフィー（もっとキラ�
   ctx.restore();
   const oc=rewardOff||(rewardOff=document.createElement('canvas'));oc.width=R.w;oc.height=R.h;const o=oc.getContext('2d');   // トロフィーの絵の上だけに光を走らせる
   o.clearRect(0,0,R.w,R.h);o.drawImage(rewardPic.b,0,0,R.w,R.h);
-  if(!rm){const per=2.6,u=(T%per)/per;if(u<.45){const q=u/.45,sx=-6+q*(R.w+12);   // カップの上をななめに走る光（2.6秒ごと）
+  if(!rm){const per=30,dur=1.2,u=(T+per-1.5)%per;if(u<dur){const q=u/dur,sx=-6+q*(R.w+12);   // カップの上をななめに走る光（30秒に1回）
     o.globalCompositeOperation='source-atop';o.fillStyle='rgba(255,255,235,.6)';o.beginPath();o.moveTo(sx,0);o.lineTo(sx+4,0);o.lineTo(sx-4,R.h);o.lineTo(sx-8,R.h);o.fill();o.globalCompositeOperation='source-over';}}
   ctx.drawImage(oc,R.x,R.y);
   ctx.save();
