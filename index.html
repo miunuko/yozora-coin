@@ -190,7 +190,7 @@ body.rm #noteBtn.new{animation:none}
 .dhead span{color:var(--gold);font-size:3.8cqw}
 .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2cqw;margin-top:2.4cqw}
 .dtile{font:inherit;display:flex;flex-direction:column;align-items:center;gap:.6cqw;padding:2cqw 1cqw;border-radius:1.6cqw;border:.5cqw solid #34336e;background:rgba(10,12,40,.5);color:var(--ink);cursor:pointer}
-.dtile canvas{width:12cqw;height:12cqw;image-rendering:pixelated}
+.dtile canvas{position:static;inset:auto;display:block;width:12cqw;height:12cqw;image-rendering:pixelated}   /* .fig canvas（盤面用：全面に重ねる指定）が棚のアイコンにも効いて、SHOPの左上に重なっていたのを直す（2026-12-11 みう報告） */
 .dtile .dn{font-size:3.3cqw;line-height:1.25;text-align:center}
 .dtile .dp{font-size:3.1cqw;color:var(--gold)}
 .dtile.own{border-color:var(--gold);background:rgba(246,201,79,.12)}
