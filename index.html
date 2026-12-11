@@ -1453,8 +1453,29 @@ function drawDeco(tm){   // 背景のすぐ上（コインより下）に描く�
     if(d.glow){const gx=x+d.glow[0]*d.sc+d.sc/2,gy=y+d.glow[1]*d.sc+d.sc/2,a=.32+.12*Math.sin(tm*2.6+k),g=ctx.createRadialGradient(gx,gy,0,gx,gy,12);
       g.addColorStop(0,`rgba(255,236,160,${a})`);g.addColorStop(1,'rgba(255,236,160,0)');ctx.fillStyle=g;ctx.fillRect(gx-12,gy-12,24,24);}
     ctx.drawImage(im,x,y,im.width*d.sc,im.height*d.sc);}
-  if((REC.trophyAt&&!trophyWait||decoPreview)&&picOk(rewardPic.b)){const R=REWARD,gx=R.x+R.w/2,gy=R.y+R.h*.4,a=.28+.12*Math.sin(tm*2.2),g=ctx.createRadialGradient(gx,gy,0,gx,gy,20);   // ごほうびのトロフィー：ふんわり光る
-    g.addColorStop(0,`rgba(255,226,140,${a})`);g.addColorStop(1,'rgba(255,226,140,0)');ctx.fillStyle=g;ctx.fillRect(gx-20,gy-20,40,40);ctx.drawImage(rewardPic.b,R.x,R.y,R.w,R.h);}
+  if((REC.trophyAt&&!trophyWait||decoPreview)&&picOk(rewardPic.b))drawReward(tm);
+}
+let rewardOff=null;
+function drawReward(tm){   // ごほうびのトロフィー（もっとキラキラ 2026-12-11 みう）：脈打つ光の輪、ななめに走る光、まわりで瞬くドットの星
+  const R=REWARD,gx=R.x+R.w/2,gy=R.y+R.h*.38,rm=reduced(),T=rm?0:tm;
+  ctx.save();   // 白い雲の上でも見えるように、光は金色をふつうに重ねる
+  const a=.38+.18*Math.sin(T*2.4),rr=24+3*Math.sin(T*2.4),g=ctx.createRadialGradient(gx,gy,0,gx,gy,rr);
+  g.addColorStop(0,`rgba(255,214,90,${a})`);g.addColorStop(.55,`rgba(255,190,60,${a*.4})`);g.addColorStop(1,'rgba(255,190,60,0)');ctx.fillStyle=g;ctx.fillRect(gx-rr,gy-rr,rr*2,rr*2);
+  if(!rm){ctx.globalAlpha=.7;ctx.strokeStyle='#ffc93a';ctx.lineWidth=1;   // うしろの光の筋（ゆっくり回る）
+    for(let i=0;i<6;i++){const an=T*.5+i*Math.PI/3,l=15+3*Math.sin(T*3+i);ctx.beginPath();ctx.moveTo(gx+Math.cos(an)*9,gy+Math.sin(an)*9);ctx.lineTo(gx+Math.cos(an)*l,gy+Math.sin(an)*l);ctx.stroke();}
+    ctx.globalAlpha=1;}
+  ctx.restore();
+  const oc=rewardOff||(rewardOff=document.createElement('canvas'));oc.width=R.w;oc.height=R.h;const o=oc.getContext('2d');   // トロフィーの絵の上だけに光を走らせる
+  o.clearRect(0,0,R.w,R.h);o.drawImage(rewardPic.b,0,0,R.w,R.h);
+  if(!rm){const per=2.6,u=(T%per)/per;if(u<.45){const q=u/.45,sx=-6+q*(R.w+12);   // カップの上をななめに走る光（2.6秒ごと）
+    o.globalCompositeOperation='source-atop';o.fillStyle='rgba(255,255,235,.6)';o.beginPath();o.moveTo(sx,0);o.lineTo(sx+4,0);o.lineTo(sx-4,R.h);o.lineTo(sx-8,R.h);o.fill();o.globalCompositeOperation='source-over';}}
+  ctx.drawImage(oc,R.x,R.y);
+  ctx.save();
+  const SP=[[-4,2],[R.w+3,5],[-2,R.h*.55],[R.w+1,R.h*.62],[R.w*.5,-5],[R.w*.2,R.h+1],[R.w*.85,R.h-2],[R.w+6,R.h*.3]];   // 瞬く星（それぞれ時間をずらして）
+  SP.forEach(([dx,dy],i)=>{const ph=(T*1.3+i*.37)%1,b=rm?(i%3===0?.8:0):Math.max(0,Math.sin(ph*Math.PI))**2;if(b<.05)return;
+    const x=Math.round(R.x+dx),y=Math.round(R.y+dy),L=b>.6?2:1;ctx.globalAlpha=b;ctx.fillStyle=i%2?'#f2a81c':'#ffc93a';
+    for(let k=1;k<=L;k++){ctx.fillRect(x-k,y,1,1);ctx.fillRect(x+k,y,1,1);ctx.fillRect(x,y-k,1,1);ctx.fillRect(x,y+k,1,1);}ctx.fillStyle='#fffbe6';ctx.fillRect(x,y,1,1);});
+  ctx.restore();
 }
 function decoSparkle(){   // 買った飾りが盤面に出るときのきらきら（SHOPを閉じた時）
   if(!decoFresh.length)return;sfx.kiran(2);
