@@ -150,7 +150,7 @@ body.rm .reels b.hit::after{display:none}
 body.rm .reels b.wait{animation:none}
 
 /* SHOP（本実装 main-v1）：左上のタブ切り替えと、盤面の上に開くパネル。文字はパネルの中だけに出す */
-.tabs{position:absolute;left:2%;top:.2%;z-index:8;display:flex;gap:1cqw}
+.tabs{position:absolute;left:2%;top:.2%;z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:1cqw}   /* 記録ノートのアイコンはSHOPの下（2026-12-11 みう指示） */
 .tabs button{font-size:3.8cqw;line-height:1;padding:1.1cqw 2.8cqw;border-radius:99px;border:.5cqw solid var(--line);background:rgba(22,22,64,.88);color:var(--sub);cursor:pointer}
 .tabs button.on{background:var(--gold);border-color:var(--gold);color:#7a4f10}
 .tabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -172,7 +172,7 @@ body.rm #noteBtn.new{animation:none}
 .zks i{font-style:normal;display:inline-block;width:5cqw;color:#5f5c9e}
 .zks.on{color:var(--ink)}
 .zks.ach{display:flex;align-items:baseline;gap:0;font-size:3.8cqw;padding:1.2cqw 0}.zks.ach b{margin-left:auto;padding-left:2cqw;font-weight:400;color:var(--sub);font-size:3.3cqw;white-space:nowrap}.zks.ach.on b{color:var(--gold)}.zks.on i{color:var(--gold)}
-.shop{position:absolute;left:4%;right:4%;top:9%;bottom:3%;z-index:7;background:rgba(20,20,58,.97);border:.8cqw solid var(--line);border-radius:2cqw;box-shadow:0 2cqw 0 #0d0e33;padding:3cqw;overflow-y:auto}
+.shop{position:absolute;left:4%;right:4%;top:15.5%;bottom:3%;z-index:7;background:rgba(20,20,58,.97);border:.8cqw solid var(--line);border-radius:2cqw;box-shadow:0 2cqw 0 #0d0e33;padding:3cqw;overflow-y:auto}
 .shop[hidden]{display:none}
 .shop-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1cqw}
 .shop-head .t{font-size:6cqw;color:var(--gold)}
@@ -1388,10 +1388,10 @@ const DECO_DEF=[   // id, 名前, 値段, 置き場所 x,y（360×540の画面�
   {id:'balloon',name:'熱気球',price:18000,x:10,y:148,sc:2,bob:3},
   {id:'scope',name:'天体望遠鏡',price:20000,x:238,y:489,sc:2},
   {id:'lighthouse',name:'灯台',price:25000,x:120,y:489,sc:2,glow:[8,4]},
-  {id:'saturn',name:'わっかの星',price:30000,x:6,y:100,sc:2,bob:2},
+  {id:'saturn',name:'わっかの星',price:30000,x:6,y:108,sc:2,bob:2},
   {id:'broom',name:'魔法のほうき',price:40000,x:86,y:-6,sc:2,bob:2},
   {id:'comet',name:'ほうき星',price:50000,x:240,y:2,sc:2,bob:1},
-  {id:'whale',name:'星くじら',price:60000,x:4,y:56,sc:2,bob:3},
+  {id:'whale',name:'星くじら',price:60000,x:2,y:78,sc:2,bob:3},
   {id:'swing',name:'月のブランコ',price:80000,x:320,y:120,sc:2},
   {id:'aurora',name:'オーロラ',price:100000,x:0,y:0,sc:1},
   {id:'trophy',name:'金のトロフィー',price:200000,x:324,y:198,sc:2},
