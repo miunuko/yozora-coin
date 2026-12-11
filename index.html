@@ -1111,6 +1111,9 @@ function stackFollow(){   // ライダーを「下の現在位置＋オフセッ
       if(top){top._lx=r.x;top._ly=r.y;}   // 上にさらに乗っていたコインは、滑り落ちたコインに乗ったまま
       continue;}
     const ph=r.h||0;r.x=b.x+r.stackOff.x;r.y=b.y+r.stackOff.y;r.h=b.h||0;r.hv=b.hv||0;r.vx=0;r.vy=0;
+    if(arr===S.coins){let hit=null;for(const t of S.towers){const dx=r.x-t.x,dy=r.y-t.y;if(dx*dx+dy*dy<(R+TR)*(R+TR)){hit=t;break;}}   // タワーに触れた：上のコインはタワーにはじかれて滑り落ちる（2026-12-11 みう報告）
+      if(hit){const dx=r.x-hit.x,dy=r.y-hit.y,d=Math.hypot(dx,dy)||1,nx=dx/d,ny=dy/d,top=r.stackRider;stackDetach(r);stackStats.slip++;
+        r.h=Math.max(r.h||0,R*.45*dep);r.hv=0;r.vx=nx*30;r.vy=Math.max(0,ny*30);if(top){top._lx=r.x;top._ly=r.y;}continue;}}
     if(arr===S.top&&r.y>pushY()){const top=r.stackRider;stackDetach(r);stackStats.edge++;r.vy=20;topDrop(r,dep);if(top){top._lx=r.x;top._ly=r.y;}continue;}   // ver.2調整3：上のコインだけが手前のふちを越えたら、そこから下のコインの高さで落ちる
     if(ph>0&&!r.h)sfx.land();   // ライダーは盤面ループで h 処理ごとスキップされるため、ベースと一緒に着地した瞬間にライダー分も sfx.land() を呼んで、1枚ごとの着地音を取り戻す（2026-12-10 みう指摘「ジャラジャラ感が少ない」）
   }
@@ -1710,12 +1713,12 @@ let FRAME_K=1;   // 電池対策1：今の1コマが60コマ換算で何コマ�
 let last=performance.now(),dropT=0,upT=0,shownTxt='',zkCheckT=2;
 function frame(now){
   const fx60=S.spinning||S.fever||S.pushing||S.rays||S.streak||tweens.length>0||zkFx||zkDone;   // 電池対策1（2026-12-11 みう選択）：スロット・流れ星タイム・せり出し・光の筋・星座の演出の間だけ60コマ
-  if(!fx60&&now-last<1000/30-6){requestAnimationFrame(frame);return;}   // ふだんは1コマおきに描く（約30コマ）
-  const dt=Math.min(.05,(now-last)/1000);last=now;FRAME_K=dt*60;
+  if(!fx60&&now-last<1000/20-6){requestAnimationFrame(frame);return;}   // ふだんは約20コマ（2026-12-11 みう選択で30→20コマ）
+  const dt=Math.min(.07,(now-last)/1000);last=now;FRAME_K=dt*60;   // 20コマ（1コマ約0.05秒）でも時間が遅れないよう上限を0.05→0.07秒に
   if(shopOpen){requestAnimationFrame(frame);return;}   // SHOP を開いている間はポーズ（物理・自動投入・トゥイーンを止め、盤面は最後のフレームのまま）
   for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],t=Math.min(1,(now-w.t0)/w.ms);w.fn(t);if(t>=1){tweens.splice(i,1);w.res();}}
   dropT+=dt;if(dropT>autoSec()&&!S.pushing){dropT=0;if(S.auto){const n=Math.min(multiCount(),Math.floor(S.hand/autoCost()));if(n>0){S.hand-=autoCost()*n;const sd=Math.random()<.5?0:1;launchSpread(sd,n);}}}   // 自動：1枚あたり手持ちをランク別の消費（10〜1枚）使って、選ばれた側に同時投入の枚数ぶん（最大4枚）を位置バラけでほぼ同時に落とす。同時投入は自動だけ（手動タップは常に1枚。2026-12-10 みう明言）。消費は「1枚あたり×同時枚数」、手持ちが足りない時は足りる分だけ落とし、0なら落とさない
-  {const n=dt>.025?2:1;for(let k=0;k<n;k++)update(dt/n,now);}draw(now);   // 物理は今までどおり約1/60秒きざみで進める（30コマの時は2回）
+  {const n=Math.max(1,Math.round(dt*60));for(let k=0;k<n;k++)update(dt/n,now);}draw(now);   // 物理は今までどおり約1/60秒きざみで進める（20コマの時は3回）
   const diff=S.hand-S.shown;S.shown+=diff*Math.min(1,dt*6);if(Math.abs(S.hand-S.shown)<.5)S.shown=S.hand;
   const txt=String(Math.min(999999,Math.round(S.shown))).padStart(6,'0');
   if(txt!==shownTxt){shownTxt=txt;digitEls.forEach((d,i)=>{d.textContent=txt[i];});}
