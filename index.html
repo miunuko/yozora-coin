@@ -1283,7 +1283,7 @@ function crescent(x,y,r){ctx.beginPath();ctx.arc(x,y,r,Math.PI*.35,Math.PI*1.65)
 function spark4(x,y,r){ctx.beginPath();ctx.moveTo(x,y-r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.quadraticCurveTo(x,y,x,y+r);ctx.quadraticCurveTo(x,y,x-r,y);ctx.quadraticCurveTo(x,y,x,y-r);ctx.closePath();}   // ダイヤ型キラキラ（✦）：4つの尖りと、中心へくぼむ辺のシルエット（絵文字ではなく図形で描く）
 const ell=(x,y,rx,ry)=>{ctx.beginPath();ctx.ellipse(x,y,Math.max(.5,rx),Math.max(.5,ry),0,0,7);ctx.fill();};
 function sparkle(x,y,s,col){ctx.fillStyle=col;ctx.fillRect(x-s,y-.75,s*2,1.5);ctx.fillRect(x-.75,y-s,1.5,s*2);}
-function coin(X,Y,s,kind,a=1,lift=0,tm=0){
+function coinRaw(X,Y,s,kind,a=1,lift=0,tm=0){
   let c=COL[kind];const rx=R*s,ry=rx*.62,th=Math.max(1.5,4.7*s);Y-=lift;
   if(kind==='rainbow'){const h=0,g=ctx.createLinearGradient(X-rx,Y-ry,X+rx,Y+ry);   // 虹色コイン（追加機能A）：顔は虹のグラデーションがゆっくりめぐる、ふちは色が移り変わる
     for(let k=0;k<6;k++)g.addColorStop(k/5,`hsl(${(h+k*60)%360},90%,74%)`);
@@ -1307,9 +1307,6 @@ function coin(X,Y,s,kind,a=1,lift=0,tm=0){
     ctx.strokeStyle=c.hi;ctx.lineWidth=Math.max(.6,rx*.07);
     ctx.beginPath();ctx.ellipse(X+dxT,topY,rx*.94,ry*.94,0,Math.PI*1.08,Math.PI*1.62);ctx.stroke();
     ctx.save();ctx.translate(X+dxT,topY);ctx.scale(1,.62);drawFullMoon(rx*.5);ctx.restore();   // 束の最上面の顔も金コインと同じ満月（2026-12-09 みう指示）
-    const w=(Math.sin(tm*2+X+5.3)+1)/2,g=w*w;   // キラキラは特殊コインと同じ控えめな小さいキラッ（位相は種類ごとにずらす）
-    ctx.save();ctx.globalAlpha=a*(.12+.45*g);
-    sparkle(X+dxT+rx*.45,topY-ry*.7,1+rx*.26*g,'#fff3c8');ctx.restore();
     ctx.globalAlpha=1;return;}
   ctx.fillStyle='rgba(8,8,30,.45)';ell(X+1.5,Y+th+2,rx,ry);
   ctx.fillStyle=c.rim;ell(X,Y+th,rx,ry);ctx.fillRect(X-rx,Y,rx*2,th);   // 側面（まっすぐな厚み）
@@ -1324,10 +1321,53 @@ function coin(X,Y,s,kind,a=1,lift=0,tm=0){
   else if(kind==='meteor'){spark4(0,0,rx*.52);ctx.fill();}   // 流れ星メダル：ダイヤ型キラキラ（✦）の印（2026-12-10 みう決定：当初は「6」の数字案だったが同日✦へ変更）
   else crescent(0,0,rx*.42);
   ctx.restore();
-  if(kind==='star'||kind==='moon'||kind==='tower'||kind==='meteor'||kind==='rainbow'){const w=(Math.sin(tm*2+X+(kind==='moon'?2.1:kind==='tower'?4.2:kind==='meteor'?6.3:kind==='rainbow'?1.3:0))+1)/2,g=w*w;   // 金コインと同じ系統の十字キラキラ（2026-12-09 みう指示）。色は各コインの色味、位相をずらして同時に光らないように。強すぎたので同日みう指示で控えめに：ゆっくり瞬き、ピーク時だけ小さくキラッと（サイズ約半分・不透明度も下げた）
+  ctx.globalAlpha=1;
+}
+function coinSparkle(X,Y,s,kind,a=1,lift=0,tm=0){   // 電池対策（2026-12-12）：コイン本体は画像で使い回し、時間で瞬く十字キラキラだけ従来どおり後から重ねる
+  const rx=R*s,ry=rx*.62,th=Math.max(1.5,4.7*s);Y-=lift;
+  if(kind==='goldBundle'){const step=th*.95,topY=Y-(GOLD_BUNDLE-1)*step,dxT=Math.sin((GOLD_BUNDLE-1)*2.39)*rx*.14;
+    const w=(Math.sin(tm*2+X+5.3)+1)/2,g=w*w;
+    ctx.save();ctx.globalAlpha=a*(.12+.45*g);sparkle(X+dxT+rx*.45,topY-ry*.7,1+rx*.26*g,'#fff3c8');ctx.restore();return;}
+  if(kind==='star'||kind==='moon'||kind==='tower'||kind==='meteor'||kind==='rainbow'){
+    const w=(Math.sin(tm*2+X+(kind==='moon'?2.1:kind==='tower'?4.2:kind==='meteor'?6.3:kind==='rainbow'?1.3:0))+1)/2,g=w*w;
     ctx.save();ctx.globalAlpha=a*(.12+.45*g);
     sparkle(X+rx*.45,Y-ry*.7,1+rx*.26*g,kind==='star'?'#ffffff':kind==='moon'?'#dff8ff':kind==='meteor'?'#ffd9d9':kind==='rainbow'?'#ffffff':'#ffe0f0');ctx.restore();}
-  ctx.globalAlpha=1;
+}
+const SPRITE_SS=2,coinSprites=new Map();   // 電池対策（2026-12-12）：コイン・束は種類×大きさ段階（1/64きざみ）で2倍解像度のオフスクリーンCanvasへ1回だけ描く
+function coinSprite(kind,q){
+  const key=kind+'|'+q;let sp=coinSprites.get(key);if(sp)return sp;
+  const rx=R*q,ry=rx*.62,th=Math.max(1.5,4.7*q),bundle=kind==='goldBundle';
+  const x0=-(bundle?rx*1.14:rx)-3,x1=(bundle?rx*1.14:rx)+4.5;
+  const y0=(bundle?-(GOLD_BUNDLE-1)*th*.95:0)-ry-3,y1=th+2+ry+3;
+  const c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*SPRITE_SS);c.height=Math.ceil((y1-y0)*SPRITE_SS);
+  const old=ctx;ctx=c.getContext('2d');ctx.setTransform(SPRITE_SS,0,0,SPRITE_SS,0,0);
+  coinRaw(-x0,-y0,q,kind,1,0,0);ctx=old;
+  sp={c,x0,y0,w:c.width/SPRITE_SS,h:c.height/SPRITE_SS,q};coinSprites.set(key,sp);return sp;
+}
+function coin(X,Y,s,kind,a=1,lift=0,tm=0){
+  if(a<.999)coinRaw(X,Y,s,kind,a,lift,tm);   // 消えていく途中だけ従来描画（半透明の影と顔の重なり方を変えない。枚数は少ない）
+  else{const q=Math.max(1/64,Math.round(s*64)/64),sp=coinSprite(kind,q),k=s/q;
+    ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(sp.c,X+sp.x0*k,Y-lift+sp.y0*k,sp.w*k,sp.h*k);ctx.restore();}
+  coinSparkle(X,Y,s,kind,a,lift,tm);
+}
+function towerList(t){const list=[];                                       // 輪っかを何段も：奥の列から、下の段から順に描く
+  for(let i=0;i<t.n;i++){const L=Math.floor(i/TOWER_RING),a=((i%TOWER_RING)+(L%2)*.5)/TOWER_RING*Math.PI*2;
+    list.push({ox:Math.cos(a)*TOWER_RAD,oy:Math.sin(a)*TOWER_RAD,L,k:t.k[i]});}
+  list.sort((p,q)=>Math.round(p.oy)-Math.round(q.oy)||p.L-q.L);return list;}
+function towerSprite(t){   // 電池対策（2026-12-12）：建ち終わったタワーは、内部の奥→手前の描画順・種類・枚数ごと1枚に焼いて使い回す。位置は16きざみで持ち、台の上を動いた時だけ作り直す
+  const qx=Math.round(t.x/16)*16,qy=Math.round(t.y/16)*16,key=t.n+'|'+qx+'|'+qy;
+  if(!t._sprites)t._sprites=new Map();
+  let sp=t._sprites.get(key);if(sp)return sp;
+  const [CX,CY]=P(qx,qy),pts=towerList(t).map(c=>{const [cx,cy,cs]=P(qx+c.ox,qy+c.oy);return {...c,cx:cx-CX,cy:cy-CY,cs};});
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const c of pts){const rx=R*c.cs,ry=rx*.62,th=Math.max(1.5,4.7*c.cs),top=c.cy-c.L*6.5*c.cs;
+    x0=Math.min(x0,c.cx-rx-3);x1=Math.max(x1,c.cx+rx+4.5);y0=Math.min(y0,top-ry-3);y1=Math.max(y1,top+th+2+ry+3);}
+  const c=document.createElement('canvas');c.width=Math.ceil((x1-x0)*SPRITE_SS);c.height=Math.ceil((y1-y0)*SPRITE_SS);
+  const old=ctx;ctx=c.getContext('2d');ctx.setTransform(SPRITE_SS,0,0,SPRITE_SS,0,0);
+  for(const p of pts)coin(p.cx-x0,p.cy-y0,p.cs,p.k,1,p.L*6.5*p.cs);
+  ctx=old;sp={c,x0,y0,w:c.width/SPRITE_SS,h:c.height/SPRITE_SS};
+  if(t._sprites.size>=12)t._sprites.clear();   // 遠くまで動いたタワーの古い位置ぶんは抱え込まない
+  t._sprites.set(key,sp);return sp;
 }
 function drawTower(t){
   const [X,Y,s]=P(t.x,t.y);
@@ -1335,11 +1375,10 @@ function drawTower(t){
   if(t.gold){const pl=.6+.4*Math.sin(S.time*3),h=TOWER_LAYERS*6.5*s;  // オール金：ふわっと金の光をまとう
     const g=ctx.createRadialGradient(X,Y-h/2,4,X,Y-h/2,h*.9);g.addColorStop(0,`rgba(255,226,130,${.45*pl})`);g.addColorStop(1,'rgba(255,226,130,0)');
     ctx.fillStyle=g;ctx.fillRect(X-h,Y-h*1.4,h*2,h*1.8);}
-  const list=[];                                       // 輪っかを何段も：奥の列から、下の段から順に描く
-  for(let i=0;i<t.n;i++){const L=Math.floor(i/TOWER_RING),a=((i%TOWER_RING)+(L%2)*.5)/TOWER_RING*Math.PI*2;
-    list.push({ox:Math.cos(a)*TOWER_RAD,oy:Math.sin(a)*TOWER_RAD,L,k:t.k[i]});}
-  list.sort((p,q)=>Math.round(p.oy)-Math.round(q.oy)||p.L-q.L);
-  for(const c of list){const [cx,cy,cs]=P(t.x+c.ox,t.y+c.oy);coin(cx+w*c.L*.35*cs,cy,cs,c.k,1,c.L*6.5*cs);}
+  if(t.n>=TOWER_N){const sp=towerSprite(t);   // 完成後は1枚絵。揺れは高さに比例する小さなせん断で近似（従来の段ごとのずれ w*L*.35 とほぼ同じ）
+    ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(X,Y);ctx.transform(1,0,-w*.35/6.5,1,0,0);
+    ctx.drawImage(sp.c,sp.x0,sp.y0,sp.w,sp.h);ctx.restore();return;}
+  for(const c of towerList(t)){const [cx,cy,cs]=P(t.x+c.ox,t.y+c.oy);coin(cx+w*c.L*.35*cs,cy,cs,c.k,1,c.L*6.5*cs);}   // 建てている途中は従来の順番（コイン自体は画像）
 }
 function cloud(c,x,y,w){
   const n=Math.round(w/16);
@@ -1725,7 +1764,7 @@ let FRAME_K=1;   // 電池対策1：今の1コマが60コマ換算で何コマ�
 let frameP=null,FRAME_ACC=0;
 let last=performance.now(),dropT=0,upT=0,shownTxt='',zkCheckT=2;
 function frame(now){
-  const fx60=S.spinning||S.fever||S.rays||S.streak||zkFx||zkDone||(!S.pushing&&tweens.some(t=>!t.coin));   // 電池対策1（2026-12-11 みう選択）：スロット・流れ星タイム・光の筋・星座の演出の間だけ60コマ（せり出しは同日みう指示でふだん側＝30コマに）
+  const fx60=S.rays||S.streak||zkFx||zkDone||(!S.pushing&&tweens.some(t=>!t.coin));   // 電池対策1（2026-12-12）：スロット・流れ星タイム中も盤面Canvasはふだんの30コマ（リールはDOM/CSSで独立）。光の筋・流星の横切り・星座などCanvas演出の間だけ60コマ
   {const rd=now-(frameP??now);frameP=now;   // ふだん（せり出し中も）は約30コマ（2026-12-11 みう選択で30→20→10コマ→同日みう指示で30→40コマ→2026-12-12 みう指示「もう一回30コマに」で30コマ。落ちるコインの動きは演出に数えない）
    if(!fx60){FRAME_ACC+=rd;if(FRAME_ACC<1000/30-4){requestAnimationFrame(frame);return;}FRAME_ACC=Math.max(0,Math.min(FRAME_ACC-1000/30,1000/30));}else FRAME_ACC=0;}   // 60Hzの画面では2コマに1回、120Hzでは4コマに1回描いて30コマ
   const dt=Math.min(.13,(now-last)/1000);last=now;FRAME_K=dt*60;   // 10コマ（1コマ約0.1秒）でも時間が遅れないよう上限を0.13秒に
