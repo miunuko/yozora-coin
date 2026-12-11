@@ -164,6 +164,13 @@ body.rm #noteBtn.new{animation:none}
 .nrow b{color:var(--gold);font-weight:400;font-size:4.6cqw;white-space:nowrap}
 .nrow small{display:block;color:var(--sub);font-size:3.2cqw;line-height:1.35}
 .nsec{margin:3cqw 0 .6cqw;font-size:3.6cqw;color:var(--cyan)}
+.zk{margin:1.6cqw 0;padding:1.6cqw 2.4cqw;border:.4cqw solid #34336e;border-radius:1.6cqw;background:rgba(10,12,40,.45)}
+.zk.done{border-color:var(--gold);box-shadow:0 0 1.6cqw rgba(246,201,79,.35)}
+.zkh{display:flex;justify-content:space-between;align-items:baseline;font-size:4cqw;margin-bottom:.6cqw}
+.zkh b{color:var(--gold);font-weight:400}
+.zks{font-size:3.4cqw;color:var(--sub);line-height:1.6}
+.zks i{font-style:normal;display:inline-block;width:5cqw;color:#5f5c9e}
+.zks.on{color:var(--text,#fff)}.zks.on i{color:var(--gold)}
 .shop{position:absolute;left:4%;right:4%;top:9%;bottom:3%;z-index:7;background:rgba(20,20,58,.97);border:.8cqw solid var(--line);border-radius:2cqw;box-shadow:0 2cqw 0 #0d0e33;padding:3cqw;overflow-y:auto}
 .shop[hidden]{display:none}
 .shop-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1cqw}
@@ -266,6 +273,7 @@ body.rm #noteBtn.new{animation:none}
 <li>+300 ボタンは、手持ちが 0 になったら押せるよ（1分に1回まで）。</li>
 <li>虹色コイン：たまに虹色のコインが落ちてくるよ。手前に落ちると +100。</li>
 <li>空の月は、ほんとの今日の月の形だよ。満月の夜（前後1日くらい）は月がふんわり光って、流れ星メダルが2倍出やすくなる。</li>
+<li>台に描いてある星座の星は、記録をひとつ達成するごとに光るよ（星ひとつで +200）。星座の星がぜんぶ光ると完成で +2,000。どの記録でどの星が光るかは、記録ノートの星座図鑑で見られるよ。</li>
 <li>SHOPのとなりのノートのアイコンで記録ノートが見られるよ（最高の一撃、タワー崩しの回数、流れ星の当たりの回数など）。記録をこえるとアイコンが光るよ。</li>
 <li>お留守番ボーナス：閉じていた間もコインが少しずつたまるよ（3分以上はなれていたら、1分につき5枚。最大12時間分の3,600枚）。開くと「おかえり」でまとめてもらえる。</li>
 </ul>
@@ -320,6 +328,7 @@ body.rm #noteBtn.new{animation:none}
 <button type="button" data-fx="demo6" data-d="6つそろい：全部そろうといちばん派手。7が6つでジャックポット！虹色のリール、虹の光が3回、流れ星、紙ふぶきどっさり、ゴールド192枚＋束57個"><span class="ic" style="background:#ff5f7a;color:#fff">6</span><span><strong>6つそろい</strong><small>ジャックポット！いちばん派手</small></span></button>
 <button type="button" data-fx="rainbowCoin" data-d="虹色コイン：たまに上から落ちてくる虹色のコイン。手前に落ちると +100"><span class="ic" style="background:linear-gradient(135deg,#ff5f7a,#f6e04f,#6ee07a,#5fb8ff,#b07aff);color:#fff">☾</span><span><strong>虹色コイン</strong><small>手前に落ちると +100</small></span></button>
 <button type="button" data-fx="okaeriDemo" data-d="おかえり：閉じていた間のお留守番ボーナス（見本は1時間はなれていた時の +300）"><span class="ic" style="background:#fff3c8;color:#b07d1a">☾</span><span><strong>おかえり</strong><small>1時間はなれていた時の見本</small></span></button>
+<button type="button" data-fx="zukanDemo" data-d="星座図鑑：台の星座の星がひとつ光るよ。星座の星がぜんぶ光ると完成（見本。記録とは関係なくともる）"><span class="ic" style="background:#2b2a66;color:#f6c94f">★</span><span><strong>星をともす</strong><small>見本。押すたびにひとつ</small></span></button>
 <button type="button" data-fx="fullMoonDemo" data-d="満月の夜：月のまわりがふんわり光って、流れ星メダルが2倍出やすくなるよ（もう一度押すと今日の月にもどる）"><span class="ic" style="background:#2b2a66;color:#fff3c8">○</span><span><strong>満月の夜</strong><small>見本。もう一度で今日の月</small></span></button>
 <button type="button" data-fx="add100k" data-d="10万コイン取得：手持ちに100,000コインを足すよ（デバッグ用）"><span class="ic" style="background:#f6c94f;color:#7a4f10">＋</span><span><strong>10万コイン取得</strong><small>手持ちに100,000コイン</small></span></button>
 </div>
@@ -653,7 +662,7 @@ function sensorHit(c){                // 感知板の上を通って下に落ち
   reelsEl.classList.remove('ping');void reelsEl.offsetWidth;reelsEl.classList.add('ping');
   if(S.spinQ<SPIN_MAX)S.spinQ++;
 }
-const REC={best:0,maxHand:0,drops:0,pushes:0,crumbles:0,numHits:0,longest:0,sevens:0,meteors:0,meteorHits:0,rainbows:0,okaeri:0,okaeriTotal:0};   // 追加機能B 記録ノート（セーブにも入る）
+const REC={fullMoon:0,best:0,maxHand:0,drops:0,pushes:0,crumbles:0,numHits:0,longest:0,sevens:0,meteors:0,meteorHits:0,rainbows:0,okaeri:0,okaeriTotal:0};   // 追加機能B 記録ノート（セーブにも入る）
 let comboSum=0,comboT=-1e9;var noteBtnEl;
 function recordGain(v){const now=performance.now();comboSum=now-comboT<=COMBO_GAP?comboSum+v:v;comboT=now;if(comboSum>REC.best){REC.best=comboSum;if(REC.best>=300&&noteBtnEl)noteBtnEl.classList.add('new');}}   // 1.5秒以内につづいた回収をまとめて「一撃」。記録をこえたらノートのアイコンがきらっ
 function recordAway(n){REC.okaeri++;REC.okaeriTotal+=n;}
@@ -903,6 +912,7 @@ const FX={
     return c;
   },
   okaeriDemo(){welcomeBack(awayBonus(60*60*1000));},
+  zukanDemo(){for(let ci=0;ci<LIT.length;ci++){const si=LIT[ci].indexOf(false);if(si>=0){LIT[ci][si]=true;zkQ.push([ci,si]);if(!zkBusy)runZukan();return;}}},   // 見本用：まだ光っていない星をひとつともす（同じ星座を続けて押すと完成が見られる）
   fullMoonDemo(){moonForce=moonForce===null?.5:null;drawBg();},   // 見本用：満月の夜の見え方（もう一度押すと今日の月にもどる）   // 見本用：1時間はなれていた時のおかえり   // デバッグ：手持ちに10万コイン（ver.2調整11 2026-12-10 みう希望）   // 6つ全部そろい：7が6つでジャックポット
   async reelSpin(){
     if(S.spinning||S.fever||S.pushing)return;   // せり出し中は新しい回転を始めない（回転が始まっていたら、リールの切れ目で一時停止する。本実装 main-v2 で変更 2026-12-09 みう決定）
@@ -1279,6 +1289,52 @@ bandImg.onload=()=>{bandReady=true;drawBg();};   // 用意できたら側面を�
 bandImg.onerror=()=>{bandReady=false;};          // 失敗時はフォールバック（従来の紺グラデーション・柄なし）のまま
 bandImg.src=BAND_IMG_SRC;
 const bg=document.createElement('canvas');bg.width=SW*PXS;bg.height=SH*PXS;
+// 追加機能C 2026-12-11 星座図鑑（みう選択）：台に描いてある3つの星座の星が、記録をひとつ達成するごとに1つずつ光る。星座の星がぜんぶ光ると完成
+const CONS=[[[40,90],[95,140],[70,215],[130,250],[55,300]],[[255,100],[310,150],[285,215],[335,270],[300,330]],[[150,330],[205,360],[250,330]]].map(k=>k.map(([a,b])=>[a*K,b*K]));   // 台の星座（左・右・手前）。星の順番＝下の ZUKAN の順番
+const ZUKAN=[   // 名前と条件はノートの中だけに出る（盤面は光で見せる）
+  {name:'コインの川',stars:[['最高の一撃 300枚',()=>REC.best>=300],['虹色コインを1枚',()=>REC.rainbows>=1],['手持ち 10,000枚',()=>REC.maxHand>=1e4],['最高の一撃 1,000枚',()=>REC.best>=1000],['手持ち 50,000枚',()=>REC.maxHand>=5e4]]},
+  {name:'月のはしご',stars:[['タワー崩し 1回',()=>REC.crumbles>=1],['おかえり 1回',()=>REC.okaeri>=1],['せり出し 10回',()=>REC.pushes>=10],['タワー崩し 10回',()=>REC.crumbles>=10],['満月の夜にあそぶ',()=>REC.fullMoon>=1]]},
+  {name:'ちいさな王冠',stars:[['数字そろい 1回',()=>REC.numHits>=1],['7そろい 1回',()=>REC.sevens>=1],['流れ星タイムの当たり 1回',()=>REC.meteorHits>=1]]},
+];
+const ZK_STAR=200,ZK_DONE=2000;   // 星ひとつで +200、星座が完成したら +2,000
+const LIT=ZUKAN.map(z=>z.stars.map(()=>false)),SHOWN=LIT.map(l=>l.slice());   // LIT＝達成したか、SHOWN＝台の上でもう光らせたか（順番にともすため）
+const zkQ=[];let zkBusy=false,zkFx=null,zkDone=null;
+function checkZukan(){ZUKAN.forEach((z,ci)=>z.stars.forEach(([,f],si)=>{if(!LIT[ci][si]&&f()){LIT[ci][si]=true;zkQ.push([ci,si]);}}));if(zkQ.length&&!zkBusy)runZukan();}
+async function runZukan(){   // 星をひとつずつ順番にともす（ほかの演出が終わってから）
+  zkBusy=true;
+  try{while(zkQ.length){
+    while(S.spinning||S.pushing||S.fever||shopOpen||welcoming)await wait(300);
+    const [ci,si]=zkQ.shift(),rm=reduced(),[X,Y]=P(...CONS[ci][si]);
+    SHOWN[ci][si]=true;drawBg();zkFx={ci,si,t0:S.time};
+    sfx.kiran(2);tone(1568,.4,.07,'sine');tone(2093,.5,.06,'sine',.1);
+    for(let k=0;k<(rm?2:6);k++)glint(X,Y,k%2?'#fff3c8':'#f6c94f',rm?1:3,70);
+    S.hand+=ZK_STAR;
+    if(noteBtnEl)noteBtnEl.classList.add('new');
+    await wait(rm?500:1000);
+    if(SHOWN[ci].every(Boolean)){   // 星座の完成：線が金色にたどられて、きらきら
+      zkDone={ci,t0:S.time};
+      [784,988,1175,1568,2093].forEach((f,i)=>tone(f,.55,.08,'triangle',i*.14));sfx.moon();
+      await wait(rm?300:1400);
+      flash('#fff3c8',.22,600);confetti(rm?12:44,1);
+      await showPop('+'+ZK_DONE.toLocaleString(),'星座完成',true);S.hand+=ZK_DONE;
+      await wait(rm?900:1700);hidePop();
+    }
+    await wait(300);
+  }}finally{zkBusy=false;}
+}
+function drawZukanFx(tm){   // 光った星のまたたき（台の上の層）と、星をともす時の輪・星座完成の線
+  for(let ci=0;ci<CONS.length;ci++)for(let si=0;si<CONS[ci].length;si++){if(!SHOWN[ci][si])continue;
+    const [x,y]=P(...CONS[ci][si]),a=.18+.14*Math.sin(tm*2.2+ci*1.7+si*2.3);
+    const g=ctx.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,`rgba(255,240,190,${a})`);g.addColorStop(1,'rgba(255,240,190,0)');ctx.fillStyle=g;ctx.fillRect(x-9,y-9,18,18);}
+  if(zkFx){const e=(tm-zkFx.t0)/1.1;if(e>=1)zkFx=null;else{const [x,y]=P(...CONS[zkFx.ci][zkFx.si]);
+    ctx.strokeStyle=`rgba(255,236,170,${.9*(1-e)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,4+e*26,0,7);ctx.stroke();
+    ctx.fillStyle=`rgba(255,250,225,${1-e})`;starPath(x,y,9*(1-e*.4),3.5*(1-e*.4),tm*3);ctx.fill();}}
+  if(zkDone){const e=(tm-zkDone.t0)/2.6;if(e>=1)zkDone=null;else{const k=CONS[zkDone.ci],seg=k.length-1,pr=Math.min(1,e*2)*seg,fade=e<.5?1:1-(e-.5)*2;
+    ctx.strokeStyle=`rgba(255,226,140,${.95*fade})`;ctx.lineWidth=3.5;ctx.lineCap='round';ctx.shadowColor='#ffd97a';ctx.shadowBlur=10;ctx.beginPath();
+    for(let i=0;i<=Math.min(seg,Math.ceil(pr));i++){let [x,y]=P(...k[i]);if(i>pr){const [x0,y0]=P(...k[i-1]),f=pr-(i-1);x=x0+(x-x0)*f;y=y0+(y-y0)*f;}i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+    ctx.stroke();ctx.shadowBlur=0;
+    for(let i=0;i<k.length;i++)if(i<=pr){const [x,y]=P(...k[i]);ctx.fillStyle=`rgba(255,250,225,${fade})`;starPath(x,y,7,3,tm*2+i);ctx.fill();}}}
+}
 const SKY_MOON={x:316.5,y:73.5,r:21.5};   // 背景画像の月の位置と大きさ（画像から測った値）
 let moonDrawnAt=-1;
 function drawSkyMoon(c){   // 追加機能B 2026-12-11：背景の月をいったん空の色でかくして、今日の月齢の形をドット絵で描く。欠けている側はうっすら見える
@@ -1322,10 +1378,13 @@ function drawBg(){
   const tg=c.createLinearGradient(0,YT,0,YB);tg.addColorStop(0,'#1a1c5a');tg.addColorStop(1,'#23266e');
   c.fillStyle=tg;c.beginPath();q.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();
   for(let i=0;i<60;i++){const [x,y]=P(sr()*WW,sr()*F);c.fillStyle='rgba(255,255,255,.22)';c.fillRect(x,y,2,2);}
-  const cons=[[[40,90],[95,140],[70,215],[130,250],[55,300]],[[255,100],[310,150],[285,215],[335,270],[300,330]],[[150,330],[205,360],[250,330]]].map(k=>k.map(([a,b])=>[a*K,b*K]));
-  c.strokeStyle='rgba(140,136,215,.75)';c.lineWidth=1.5;
-  for(const k of cons){c.beginPath();k.forEach((p,i)=>{const [x,y]=P(p[0],p[1]);i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();
-    for(const p of k){const [x,y]=P(p[0],p[1]);c.fillStyle='#f6dc8a';c.fillRect(x-3,y-1,6,2);c.fillRect(x-1,y-3,2,6);}}
+  for(let ci=0;ci<CONS.length;ci++){const k=CONS[ci],L=SHOWN[ci],done=L.every(Boolean);   // 追加機能C：星座図鑑で光った星と線
+    for(let i=1;i<k.length;i++){const on=L[i-1]&&L[i],[x0,y0]=P(...k[i-1]),[x1,y1]=P(...k[i]);
+      c.strokeStyle=on?(done?'rgba(255,224,130,.95)':'rgba(246,214,140,.85)'):'rgba(140,136,215,.75)';c.lineWidth=on?2:1.5;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();}
+    k.forEach((p,i)=>{const [x,y]=P(p[0],p[1]);
+      if(L[i]){const g=c.createRadialGradient(x,y,0,x,y,8);g.addColorStop(0,'rgba(255,240,190,.55)');g.addColorStop(1,'rgba(255,240,190,0)');c.fillStyle=g;c.fillRect(x-8,y-8,16,16);
+        c.fillStyle='#fff6d6';c.fillRect(x-4,y-1,8,2);c.fillRect(x-1,y-4,2,8);c.fillRect(x-2,y-2,4,4);}
+      else{c.fillStyle='#f6dc8a';c.fillRect(x-3,y-1,6,2);c.fillRect(x-1,y-3,2,6);}});}
   const [cx,cy,cs0]=P(WW/2,190*K),cs=cs0*K;c.strokeStyle='rgba(140,136,215,.7)';c.lineWidth=1.5;
   c.beginPath();c.ellipse(cx,cy,48*cs,48*cs*.62,0,0,7);c.stroke();c.beginPath();c.ellipse(cx,cy,24*cs,24*cs*.62,0,0,7);c.stroke();
   c.beginPath();c.moveTo(cx-70*cs,cy);c.lineTo(cx+70*cs,cy);c.moveTo(cx,cy-55*cs);c.lineTo(cx,cy+55*cs);c.stroke();
@@ -1415,6 +1474,7 @@ function draw(now){
   if(bgReady&&isFullMoon()){const {x,y,r}=SKY_MOON,pl=.75+.25*Math.sin(tm*1.6),g=ctx.createRadialGradient(x,y,r*.9,x,y,r*2.6);   // 追加機能B：満月の夜は月のまわりがふんわり光る（流れ星が出やすい合図）
     g.addColorStop(0,`rgba(255,244,220,${.42*pl})`);g.addColorStop(1,'rgba(255,244,220,0)');ctx.fillStyle=g;ctx.fillRect(x-r*2.6,y-r*2.6,r*5.2,r*5.2);
     if(!reduced()&&Math.random()<.04)glint(x+rnd(-r*1.6,r*1.6),y+rnd(-r*1.6,r*1.6),'#fff3c8',1,20);}
+  drawZukanFx(tm);   // 追加機能C
   drawStock();
   if(S.dim>0){ctx.fillStyle=`rgba(4,6,24,${S.dim*.55})`;ctx.fillRect(0,0,SW,SH);}
   drawPusher();
@@ -1465,7 +1525,7 @@ for(let i=0;i<40;i++)update(1/60,performance.now());
 S.falls.length=0;S.hand=S.shown=3000;
 for(let i=0;i<S.stars;i++)pipEls[i].classList.add('on');
 idleReels();
-let last=performance.now(),dropT=0,upT=0,shownTxt='';
+let last=performance.now(),dropT=0,upT=0,shownTxt='',zkCheckT=2;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
   if(shopOpen){requestAnimationFrame(frame);return;}   // SHOP を開いている間はポーズ（物理・自動投入・トゥイーンを止め、盤面は最後のフレームのまま）
@@ -1477,6 +1537,7 @@ function frame(now){
   if(txt!==shownTxt){shownTxt=txt;digitEls.forEach((d,i)=>{d.textContent=txt[i];});}
   updBonus(now);updBank(dt);
   if(S.hand>REC.maxHand)REC.maxHand=Math.floor(S.hand);
+  if((zkCheckT-=dt)<=0){zkCheckT=.5;if(isFullMoon()&&!moonForce)REC.fullMoon=1;checkZukan();}   // 追加機能C：0.5秒ごとに星座図鑑の条件を見る
   if(diff>.5)upT=.3;else upT-=dt;cntEl.classList.toggle('up',upT>0);
   requestAnimationFrame(frame);
 }
@@ -1533,6 +1594,7 @@ function resetGame(){
   S.towers.length=0;{const t=makeTower(180*K,290*K,false);t.n=TOWER_N;S.towers.push(t);}   // タワーは初期の1本だけ
   S.falls.length=0;S.sparks.length=0;
   for(const k in REC)REC[k]=0;if(noteOpen)setNote(false);   // 追加機能B：初期化で記録ノートも白紙に
+  LIT.forEach(l=>l.fill(false));SHOWN.forEach(l=>l.fill(false));zkQ.length=0;zkFx=zkDone=null;drawBg();   // 追加機能C：星座もまっくらに
   reelsEl.classList.remove('fever','rch','rch2','rch3','rch4','rch5','rch6');cells.forEach(c=>c.classList.remove('hit','lock','wait','reach','hot','miss','fade'));hidePop();hideBanner();
   idleReels();
   if(shopOpen)setShop(false);
@@ -1607,7 +1669,11 @@ function renderNote(){   // 追加機能B：記録ノートの中身
   noteMoonEl.textContent=`今夜の月 ${nm}（月齢 ${age}）`;
   const f=v=>Math.floor(v).toLocaleString();
   const row=(name,val,sub)=>`<div class="nrow"><span>${name}${sub?`<small>${sub}</small>`:''}</span><b>${val}</b></div>`;
+  const zk=ZUKAN.map((z,ci)=>{const L=LIT[ci],n=L.filter(Boolean).length,done=n===L.length;
+    return `<div class="zk${done?' done':''}"><div class="zkh"><span>${z.name}</span><b>${done?'完成':n+' / '+L.length}</b></div>`+
+      z.stars.map(([t],si)=>`<div class="zks${L[si]?' on':''}"><i>${L[si]?'★':'☆'}</i>${t}</div>`).join('')+`</div>`;}).join('');
   noteRowsEl.innerHTML=
+    `<div class="nsec px">星座図鑑</div><p class="shop-note">台の星座の星は、記録をひとつ達成するごとに光るよ。星ひとつで +${ZK_STAR}、星座が完成すると +${ZK_DONE.toLocaleString()}。</p>`+zk+
     `<div class="nsec px">コイン</div>`+
     row('最高の一撃',f(REC.best)+' 枚','つづけて手前に落ちた分の合計')+
     row('いちばん多かった手持ち',f(REC.maxHand)+' 枚')+
@@ -1663,7 +1729,7 @@ function boardLoad(b){
 function saveGame(){
   try{
     const now=performance.now();
-    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,hand:Math.floor(S.hand),bank,shop:{...SHOP},stars:S.stars,spinQ:S.spinQ,spinLv:S.spinLv,costLv:S.costLv,spinCnt:S.spinCnt,auto:S.auto,snd:SND.on,bonusRest:Math.max(0,bonusAt+60000-now),at:document.hidden&&hiddenAt?hiddenAt:Date.now(),rec:{...REC},board:boardSnap()}));
+    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,hand:Math.floor(S.hand),bank,shop:{...SHOP},stars:S.stars,spinQ:S.spinQ,spinLv:S.spinLv,costLv:S.costLv,spinCnt:S.spinCnt,auto:S.auto,snd:SND.on,bonusRest:Math.max(0,bonusAt+60000-now),at:document.hidden&&hiddenAt?hiddenAt:Date.now(),rec:{...REC},zukan:LIT.map(l=>l.map(Number)),board:boardSnap()}));
   }catch(e){}
 }
 function loadGame(){
@@ -1678,6 +1744,7 @@ function loadGame(){
   const rest=Math.min(60000,num(d.bonusRest,0));if(rest>0)bonusAt=performance.now()-(60000-rest);
   boardLoad(d.board);
   if(d.rec&&typeof d.rec==='object')for(const k in REC)REC[k]=Math.floor(num(d.rec[k],0));   // 追加機能B：記録ノート
+  if(Array.isArray(d.zukan)){LIT.forEach((l,ci)=>l.forEach((_,si)=>{l[si]=SHOWN[ci][si]=!!(d.zukan[ci]&&d.zukan[ci][si]);}));drawBg();}   // 追加機能C：星座図鑑
   updBank(0);renderShop();
   if(typeof d.at==='number'&&isFinite(d.at)){const n=awayBonus(Date.now()-d.at);if(n>0)setTimeout(()=>welcomeBack(n),900);}   // 追加機能A：前に閉じてからの時間でお留守番ボーナス
 }
