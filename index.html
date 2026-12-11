@@ -1129,11 +1129,29 @@ function stackResolve(){   // 下のエリア遷移への追随と、下が消�
 }
 let _stackSfxT=0;
 function stackFormSfx(){const t=performance.now();if(t-_stackSfxT<90)return;_stackSfxT=t;pile(.38);pile(.3,.055);}   // 積み重なり成立の音（2026-12-10 みう指摘で追加）：乗った瞬間に控えめな「チャリッ」（pile 2粒・小さめ、2粒目は55ms遅れ）。短時間に何度も成立する時は90msで間引く
+/* 電池対策2（2026-12-11 みう選択）：コイン同士の当たり判定は、盤面を升目に分けて近くの升のコインだけ調べる。
+   調べる相手の順番（番号の小さい順）も判定の中身も総当たりと同じ。反復の途中で押されて動いたぶん（slack）だけ探す範囲を広げるので、結果も総当たりとまったく同じになる */
+const GRD={cell:1,x0:0,y0:0,cols:1,rows:1,slack:0,head:new Int32Array(64),next:new Int32Array(256),bx:new Float64Array(256),by:new Float64Array(256),cand:[]};
+function gridBuild(arr,cell){const n=arr.length;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(let i=0;i<n;i++){const c=arr[i];if(c.x<x0)x0=c.x;if(c.x>x1)x1=c.x;if(c.y<y0)y0=c.y;if(c.y>y1)y1=c.y;}
+  if(!(x1>=x0&&y1>=y0)){x0=y0=0;x1=y1=1;}
+  const cols=Math.min(256,Math.floor((x1-x0)/cell)+1),rows=Math.min(256,Math.floor((y1-y0)/cell)+1);
+  GRD.cell=Math.max(cell,(x1-x0)/255,(y1-y0)/255);GRD.x0=x0;GRD.y0=y0;GRD.cols=cols;GRD.rows=rows;GRD.slack=0;
+  if(GRD.head.length<cols*rows)GRD.head=new Int32Array(cols*rows*2);if(GRD.next.length<n){GRD.next=new Int32Array(n*2);GRD.bx=new Float64Array(n*2);GRD.by=new Float64Array(n*2);}
+  GRD.head.fill(-1,0,cols*rows);
+  for(let i=n-1;i>=0;i--){const c=arr[i];GRD.bx[i]=c.x;GRD.by[i]=c.y;const k=gridCY(c.y)*cols+gridCX(c.x);GRD.next[i]=GRD.head[k];GRD.head[k]=i;}}
+function gridCX(x){const v=Math.floor((x-GRD.x0)/GRD.cell);return v>=0?(v<GRD.cols?v:GRD.cols-1):0;}
+function gridCY(y){const v=Math.floor((y-GRD.y0)/GRD.cell);return v>=0?(v<GRD.rows?v:GRD.rows-1):0;}
+function gridMoved(j,b){const dx=b.x-GRD.bx[j],dy=b.y-GRD.by[j],d=Math.sqrt(dx*dx+dy*dy);if(d>GRD.slack)GRD.slack=d;}   // 反復の途中で押されたコインの動いた量（升を作った時からの距離）の最大
+function gridNear(c,i,D){const out=GRD.cand;out.length=0;const r=D+GRD.slack;   // 距離 D 以内に来うるコインのうち、番号が i より大きいもの（小さい順）
+  const xa=gridCX(c.x-r),xb=gridCX(c.x+r),ya=gridCY(c.y-r),yb=gridCY(c.y+r);
+  for(let yy=ya;yy<=yb;yy++)for(let xx=xa;xx<=xb;xx++)for(let j=GRD.head[yy*GRD.cols+xx];j>=0;j=GRD.next[j])if(j>i)out.push(j);
+  if(out.length>1)out.sort((p,q)=>p-q);return out;}
 function stackTryForm(arr){   // 同じエリア内で強く重なったペアを積む
-  const top=arr===S.top;
+  const top=arr===S.top;gridBuild(arr,STACK_DIST2);   // 電池対策2：近くの升だけ調べる
   for(let i=0;i<arr.length;i++){const a=arr[i];
     if(a.stackOn||a.sl||(top?a.lift>R:(a.h||0)>0))continue;   // 落ちてくる途中・着地直後は積まない
-    for(let j=i+1;j<arr.length;j++){const b=arr[j];
+    for(const j of gridNear(a,i,STACK_DIST2)){const b=arr[j];
       if(a.stackOn)break;
       if(b.stackOn||b.sl||(top?b.lift>R:(b.h||0)>0))continue;   // ver.2調整3：段から落ちている途中のコインは積まない
       const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
@@ -1164,11 +1182,11 @@ function update(dt,now){
   /* プッシャーの上のコイン：台といっしょに動いて、奥の壁にこすられて前へ、ふちから下の台へ落ちる */
   const tp=S.top;
   for(const c of tp)c.y+=dpy;
-  for(let it=0;it<3;it++)for(let i=0;i<tp.length;i++){const a=tp[i];
+  for(let it=0;it<3;it++){gridBuild(tp,2*R);for(let i=0;i<tp.length;i++){const a=tp[i];   // 電池対策2：反復ごとに升を作り直す
     if(a.stackOn)continue;                               // 積み重なり実験（main-v2）：ライダーは衝突解決から外す（下に追随する）
     if(a.y<R)a.y=R;if(a.lift>R)continue;                 // 落ちてる途中のコインはぶつからない
-    for(let j=i+1;j<tp.length;j++){const b=tp[j];if(b.lift>R||b.stackOn)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
-      if(d2<4*R*R&&d2>.01){const d=Math.sqrt(d2),o=Math.min(2*R-d,R*.3),nx=dx/d,ny=dy/d,wb=ny>0?FORWARD:1-FORWARD,wa=1-wb;a.x-=nx*o*wa;   /* ver.2調整3：深く重なった時（段から落ちた直後など）に一瞬で弾き飛ばさず、数フレームかけてずれて離れる */a.y-=ny*o*wa;b.x+=nx*o*wb;b.y+=ny*o*wb;}}}
+    for(let q=gridNear(a,i,3*R),k=0,qx=a.x,qy=a.y;k<q.length;){const j=q[k++];if((a.x-qx)**2+(a.y-qy)**2>R*R){q=gridNear(a,j-1,3*R);k=0;qx=a.x;qy=a.y;continue;}   /* 自分（a）が押されて R 以上動いたら、残りの相手を今の位置で探し直す */const b=tp[j];if(b.lift>R||b.stackOn)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
+      if(d2<4*R*R&&d2>.01){const d=Math.sqrt(d2),o=Math.min(2*R-d,R*.3),nx=dx/d,ny=dy/d,wb=ny>0?FORWARD:1-FORWARD,wa=1-wb;a.x-=nx*o*wa;   /* ver.2調整3：深く重なった時（段から落ちた直後など）に一瞬で弾き飛ばさず、数フレームかけてずれて離れる */a.y-=ny*o*wa;b.x+=nx*o*wb;b.y+=ny*o*wb;gridMoved(j,b);}}}}
   for(let i=tp.length-1;i>=0;i--){const c=tp[i];if(c.stackOn)continue;   // 積み重なり実験（main-v2）：ライダーは単独で落ちたり移ったりしない（下と一緒に stackResolve で移る）
     if(c.lift>1&&!c.sl){if(c.y>py-R*.3)c.y=py-R*.3;continue;}   // 着地するまでは台の上にいる
     if(c.x<0||c.x>WW){tp.splice(i,1);S.falls.push({x:c.x,y:c.y,kind:c.kind,t:0,front:false,dir:c.x<WW/2?-1:1,h:PH});continue;}
@@ -1198,14 +1216,15 @@ function update(dt,now){
     c.px=c.x;c.py=c.y;                                  // 押される前の位置
   }
   for(let it=0;it<3;it++){
+    gridBuild(cs,2*R);   // 電池対策2：反復ごとに升を作り直す
     for(let i=0;i<cs.length;i++){
       const a=cs[i];
       if(a.stackOn)continue;                             // 積み重なり実験（main-v2）：ライダーは衝突解決から外す（タワーとの押し合いも含む）
       if(a.y-R<py)a.y=py+R;
       if(walls)a.x=Math.min(WW-R,Math.max(R,a.x));
-      for(let j=i+1;j<cs.length;j++){
+      for(let q=gridNear(a,i,3*R),k=0,qx=a.x,qy=a.y;k<q.length;){const j=q[k++];if((a.x-qx)**2+(a.y-qy)**2>R*R){q=gridNear(a,j-1,3*R);k=0;qx=a.x;qy=a.y;continue;}   /* 自分（a）が押されて R 以上動いたら、残りの相手を今の位置で探し直す */
         const b=cs[j];if(b.stackOn)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;   // 積み重なり実験（main-v2）：相手がライダーなら押し分けない
-        if(d2<4*R*R&&d2>.01){const d=Math.sqrt(d2),o=2*R-d,nx=dx/d,ny=dy/d,wb=ny>0?FORWARD:1-FORWARD,wa=1-wb;a.x-=nx*o*wa;a.y-=ny*o*wa;b.x+=nx*o*wb;b.y+=ny*o*wb;}
+        if(d2<4*R*R&&d2>.01){const d=Math.sqrt(d2),o=2*R-d,nx=dx/d,ny=dy/d,wb=ny>0?FORWARD:1-FORWARD,wa=1-wb;a.x-=nx*o*wa;a.y-=ny*o*wa;b.x+=nx*o*wb;b.y+=ny*o*wb;gridMoved(j,b);}
       }
       for(const t of S.towers){const dx=a.x-t.x,dy=a.y-t.y,d=Math.hypot(dx,dy)||1;if(d<R+TR){const o=R+TR-d,nx=dx/d,ny=dy/d;a.x+=nx*o*(1-TOWER_SHARE);a.y+=ny*o*(1-TOWER_SHARE);t.x-=nx*o*TOWER_SHARE;t.y-=ny*o*TOWER_SHARE;}}
     }
@@ -1253,7 +1272,7 @@ const ell=(x,y,rx,ry)=>{ctx.beginPath();ctx.ellipse(x,y,Math.max(.5,rx),Math.max
 function sparkle(x,y,s,col){ctx.fillStyle=col;ctx.fillRect(x-s,y-.75,s*2,1.5);ctx.fillRect(x-.75,y-s,1.5,s*2);}
 function coin(X,Y,s,kind,a=1,lift=0,tm=0){
   let c=COL[kind];const rx=R*s,ry=rx*.62,th=Math.max(1.5,4.7*s);Y-=lift;
-  if(kind==='rainbow'){const h=(tm*120+X*1.5)%360,g=ctx.createLinearGradient(X-rx,Y-ry,X+rx,Y+ry);   // 虹色コイン（追加機能A）：顔は虹のグラデーションがゆっくりめぐる、ふちは色が移り変わる
+  if(kind==='rainbow'){const h=0,g=ctx.createLinearGradient(X-rx,Y-ry,X+rx,Y+ry);   // 虹色コイン（追加機能A）：顔は虹のグラデーションがゆっくりめぐる、ふちは色が移り変わる
     for(let k=0;k<6;k++)g.addColorStop(k/5,`hsl(${(h+k*60)%360},90%,74%)`);
     c={face:g,hi:'#ffffff',edge:`hsl(${(h+180)%360},80%,82%)`,rim:`hsl(${(h+200)%360},55%,42%)`,mark:'#ffffff'};}
   ctx.globalAlpha=a;
@@ -1294,7 +1313,7 @@ function coin(X,Y,s,kind,a=1,lift=0,tm=0){
   ctx.restore();
   if(kind==='star'||kind==='moon'||kind==='tower'||kind==='meteor'||kind==='rainbow'){const w=(Math.sin(tm*2+X+(kind==='moon'?2.1:kind==='tower'?4.2:kind==='meteor'?6.3:kind==='rainbow'?1.3:0))+1)/2,g=w*w;   // 金コインと同じ系統の十字キラキラ（2026-12-09 みう指示）。色は各コインの色味、位相をずらして同時に光らないように。強すぎたので同日みう指示で控えめに：ゆっくり瞬き、ピーク時だけ小さくキラッと（サイズ約半分・不透明度も下げた）
     ctx.save();ctx.globalAlpha=a*(.12+.45*g);
-    sparkle(X+rx*.45,Y-ry*.7,1+rx*.26*g,kind==='star'?'#ffffff':kind==='moon'?'#dff8ff':kind==='meteor'?'#ffd9d9':kind==='rainbow'?RBW[Math.floor(tm*3)%6]:'#ffe0f0');ctx.restore();}
+    sparkle(X+rx*.45,Y-ry*.7,1+rx*.26*g,kind==='star'?'#ffffff':kind==='moon'?'#dff8ff':kind==='meteor'?'#ffd9d9':kind==='rainbow'?'#ffffff':'#ffe0f0');ctx.restore();}
   ctx.globalAlpha=1;
 }
 function drawTower(t){
@@ -1381,10 +1400,14 @@ async function runZukan(){   // 星をひとつずつ順番にともす（ほか
     await wait(300);
   }}finally{zkBusy=false;}
 }
+const GLOW={};   // 電池対策4（2026-12-11 みう選択）：光の放射グラデーションは原点に1回だけ作って使い回す。濃さは globalAlpha、位置は translate、大きさは scale で合わせる（見た目は同じ）
+function glowFill(key,r,stops,x,y,a,sc=1,r0=0){let g=GLOW[key];if(!g){g=GLOW[key]=ctx.createRadialGradient(0,0,r0,0,0,r);for(const [o,c] of stops)g.addColorStop(o,c);}
+  const ga=ctx.globalAlpha;ctx.save();ctx.translate(x,y);if(sc!==1)ctx.scale(sc,sc);ctx.globalAlpha=ga*a;ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);ctx.restore();}
+let PUSHER_G=null;
 function drawZukanFx(tm){   // 光った星のまたたき（台の上の層）と、星をともす時の輪・星座完成の線
   for(let ci=0;ci<CONS.length;ci++)for(let si=0;si<CONS[ci].length;si++){if(!SHOWN[ci][si])continue;
     const [x,y]=P(...CONS[ci][si]),a=.18+.14*Math.sin(tm*2.2+ci*1.7+si*2.3);
-    const g=ctx.createRadialGradient(x,y,0,x,y,9);g.addColorStop(0,`rgba(255,240,190,${a})`);g.addColorStop(1,'rgba(255,240,190,0)');ctx.fillStyle=g;ctx.fillRect(x-9,y-9,18,18);}
+    glowFill('zk',9,[[0,'rgba(255,240,190,1)'],[1,'rgba(255,240,190,0)']],x,y,a);}
   if(zkFx){const e=(tm-zkFx.t0)/1.1;if(e>=1)zkFx=null;else{const [x,y]=P(...CONS[zkFx.ci][zkFx.si]);
     ctx.strokeStyle=`rgba(255,236,170,${.9*(1-e)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,4+e*26,0,7);ctx.stroke();
     ctx.fillStyle=`rgba(255,250,225,${1-e})`;starPath(x,y,9*(1-e*.4),3.5*(1-e*.4),tm*3);ctx.fill();}}
@@ -1452,8 +1475,8 @@ function drawDeco(tm){   // 背景のすぐ上（コインより下）に描く�
     if(d.id==='aurora'){drawAurora(tm);continue;}
     const k=DECO_DEF.indexOf(d),N=DECO_IMG[d.id],P=N&&DECO_PIC[d.id].b;
     if(N&&picOk(P)){let x=N.x,y=N.y;if(d.bob&&!reduced())y+=Math.round(Math.sin(tm*1.3+k*1.7)*d.bob);   // みうの絵：決めた大きさのまま1対1で描く
-      if(N.glow){const gx=x+N.glow[0],gy=y+N.glow[1],a=.32+.12*Math.sin(tm*2.6+k),g=ctx.createRadialGradient(gx,gy,0,gx,gy,12);
-        g.addColorStop(0,`rgba(255,236,160,${a})`);g.addColorStop(1,'rgba(255,236,160,0)');ctx.fillStyle=g;ctx.fillRect(gx-12,gy-12,24,24);}
+      if(N.glow){const gx=x+N.glow[0],gy=y+N.glow[1],a=.32+.12*Math.sin(tm*2.6+k);
+        glowFill('deco',12,[[0,'rgba(255,236,160,1)'],[1,'rgba(255,236,160,0)']],gx,gy,a);}
       if(N.b2){const R=DECO_PIC[d.id].b2;if(picOk(R)){const a=reduced()?0:Math.sin(tm*1.4)*.09;   // ブランコ：ロープと座席を雲の下の支点でゆらす（約5度）。雲はあとから描いてロープの上の端をかくす
         ctx.save();ctx.imageSmoothingEnabled=true;ctx.translate(x+N.piv[0],y+N.piv[1]);ctx.rotate(a);ctx.drawImage(R,-N.piv[0],-N.piv[1],N.w,N.h);ctx.restore();ctx.imageSmoothingEnabled=false;}}
       ctx.drawImage(P,x,y,N.w,N.h);continue;}
@@ -1461,8 +1484,8 @@ function drawDeco(tm){   // 背景のすぐ上（コインより下）に描く�
     if(d.bob&&!reduced())y+=Math.round(Math.sin(tm*1.3+k*1.7)*d.bob);
     if(d.id==='swing'){const sx=reduced()?0:Math.round(Math.sin(tm*1.4)*3);x+=sx;   // 月から垂れたロープでゆらゆら
       ctx.strokeStyle='#f6c94f';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(318.5,93);ctx.lineTo(x+1.5,y+1);ctx.moveTo(333.5,87);ctx.lineTo(x+d.sc*14-1.5,y+1);ctx.stroke();}
-    if(d.glow){const gx=x+d.glow[0]*d.sc+d.sc/2,gy=y+d.glow[1]*d.sc+d.sc/2,a=.32+.12*Math.sin(tm*2.6+k),g=ctx.createRadialGradient(gx,gy,0,gx,gy,12);
-      g.addColorStop(0,`rgba(255,236,160,${a})`);g.addColorStop(1,'rgba(255,236,160,0)');ctx.fillStyle=g;ctx.fillRect(gx-12,gy-12,24,24);}
+    if(d.glow){const gx=x+d.glow[0]*d.sc+d.sc/2,gy=y+d.glow[1]*d.sc+d.sc/2,a=.32+.12*Math.sin(tm*2.6+k);
+      glowFill('deco',12,[[0,'rgba(255,236,160,1)'],[1,'rgba(255,236,160,0)']],gx,gy,a);}
     ctx.drawImage(im,x,y,im.width*d.sc,im.height*d.sc);}
   if((REC.trophyAt&&!trophyWait||decoPreview)&&picOk(rewardPic.b))drawReward(tm);
 }
@@ -1470,8 +1493,8 @@ let rewardOff=null;
 function drawReward(tm){   // ごほうびのトロフィー（もっとキラキラ 2026-12-11 みう）：脈打つ光の輪、ななめに走る光、まわりで瞬くドットの星
   const R=REWARD,gx=R.x+R.w/2,gy=R.y+R.h*.38,rm=reduced(),T=rm?0:tm;
   ctx.save();   // 白い雲の上でも見えるように、光は金色をふつうに重ねる
-  const a=.38+.18*Math.sin(T*2.4),rr=24+3*Math.sin(T*2.4),g=ctx.createRadialGradient(gx,gy,0,gx,gy,rr);
-  g.addColorStop(0,`rgba(255,214,90,${a})`);g.addColorStop(.55,`rgba(255,190,60,${a*.4})`);g.addColorStop(1,'rgba(255,190,60,0)');ctx.fillStyle=g;ctx.fillRect(gx-rr,gy-rr,rr*2,rr*2);
+  const a=.38+.18*Math.sin(T*2.4),rr=24+3*Math.sin(T*2.4);
+  glowFill('reward',24,[[0,'rgba(255,214,90,1)'],[.55,'rgba(255,190,60,.4)'],[1,'rgba(255,190,60,0)']],gx,gy,a,rr/24);
   if(!rm){ctx.globalAlpha=.7;ctx.strokeStyle='#ffc93a';ctx.lineWidth=1;   // うしろの光の筋（ゆっくり回る）
     for(let i=0;i<6;i++){const an=T*.5+i*Math.PI/3,l=15+3*Math.sin(T*3+i);ctx.beginPath();ctx.moveTo(gx+Math.cos(an)*9,gy+Math.sin(an)*9);ctx.lineTo(gx+Math.cos(an)*l,gy+Math.sin(an)*l);ctx.stroke();}
     ctx.globalAlpha=1;}
@@ -1567,8 +1590,8 @@ function drawPusher(){
   const [bl,by,bs]=P(0,0),[br]=P(WW,0),[fl,fy,fs]=P(0,py),[fr]=P(WW,py);
   ctx.fillStyle='rgba(8,8,30,.4)';ctx.fillRect(fl,fy,fr-fl,7*fs);
   ctx.fillStyle='#8884c6';ctx.beginPath();ctx.moveTo(bl,by-hh*bs);ctx.lineTo(br,by-hh*bs);ctx.lineTo(fr,fy-hh*fs);ctx.lineTo(fl,fy-hh*fs);ctx.closePath();ctx.fill();
-  const g=ctx.createLinearGradient(0,fy-hh*fs,0,fy);g.addColorStop(0,'#b2aee6');g.addColorStop(1,'#7b77bb');
-  ctx.fillStyle=g;ctx.fillRect(fl,fy-hh*fs,fr-fl,hh*fs);
+  if(!PUSHER_G){PUSHER_G=ctx.createLinearGradient(0,0,0,1);PUSHER_G.addColorStop(0,'#b2aee6');PUSHER_G.addColorStop(1,'#7b77bb');}   // 電池対策4：プッシャー前面のグラデも作り置き（高さ0〜1で作って縦に伸ばす）
+  ctx.save();ctx.translate(0,fy-hh*fs);ctx.scale(1,hh*fs);ctx.fillStyle=PUSHER_G;ctx.fillRect(fl,0,fr-fl,1);ctx.restore();
   ctx.fillStyle='#dcd9f7';ctx.fillRect(fl,fy-hh*fs,fr-fl,2);
   ctx.fillStyle='#5a5699';ctx.fillRect(fl,fy-2,fr-fl,2);
   sensorXs().forEach((sx,si)=>{const hw=SENSOR_HALF;const [sl]=P(sx-hw,py),[sr]=P(sx+hw,py),a=S.sensorFlash[si],bh=hh*fs*.5,by0=fy-hh*fs*.75,cx=(sl+sr)/2;   // 感知板の帯（枚数ぶん：1〜6枚）
@@ -1628,9 +1651,9 @@ function draw(now){
   const tm=S.time;
   ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(bg,0,0);
   ctx.setTransform(PXS,0,0,PXS,0,0);
-  if(bgReady&&isFullMoon()){const {x,y,r}=SKY_MOON,pl=.75+.25*Math.sin(tm*1.6),g=ctx.createRadialGradient(x,y,r*.9,x,y,r*2.6);   // 追加機能B：満月の夜は月のまわりがふんわり光る（流れ星が出やすい合図）
-    g.addColorStop(0,`rgba(255,244,220,${.42*pl})`);g.addColorStop(1,'rgba(255,244,220,0)');ctx.fillStyle=g;ctx.fillRect(x-r*2.6,y-r*2.6,r*5.2,r*5.2);
-    if(!reduced()&&Math.random()<.04)glint(x+rnd(-r*1.6,r*1.6),y+rnd(-r*1.6,r*1.6),'#fff3c8',1,20);}
+  if(bgReady&&isFullMoon()){const {x,y,r}=SKY_MOON,pl=.75+.25*Math.sin(tm*1.6);   // 追加機能B：満月の夜は月のまわりがふんわり光る（流れ星が出やすい合図）
+    glowFill('fullmoon',r*2.6,[[0,'rgba(255,244,220,1)'],[1,'rgba(255,244,220,0)']],x,y,.42*pl,1,r*.9);
+    if(!reduced()&&Math.random()<.04*FRAME_K)glint(x+rnd(-r*1.6,r*1.6),y+rnd(-r*1.6,r*1.6),'#fff3c8',1,20);}
   drawDeco(tm);   // 追加機能D
   drawZukanFx(tm);   // 追加機能C
   drawStock();
@@ -1683,13 +1706,16 @@ for(let i=0;i<40;i++)update(1/60,performance.now());
 S.falls.length=0;S.hand=S.shown=3000;
 for(let i=0;i<S.stars;i++)pipEls[i].classList.add('on');
 idleReels();
+let FRAME_K=1;   // 電池対策1：今の1コマが60コマ換算で何コマ分か（確率で出すきらめきの回数をそろえる）
 let last=performance.now(),dropT=0,upT=0,shownTxt='',zkCheckT=2;
 function frame(now){
-  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const fx60=S.spinning||S.fever||S.pushing||S.rays||S.streak||tweens.length>0||zkFx||zkDone;   // 電池対策1（2026-12-11 みう選択）：スロット・流れ星タイム・せり出し・光の筋・星座の演出の間だけ60コマ
+  if(!fx60&&now-last<1000/30-6){requestAnimationFrame(frame);return;}   // ふだんは1コマおきに描く（約30コマ）
+  const dt=Math.min(.05,(now-last)/1000);last=now;FRAME_K=dt*60;
   if(shopOpen){requestAnimationFrame(frame);return;}   // SHOP を開いている間はポーズ（物理・自動投入・トゥイーンを止め、盤面は最後のフレームのまま）
   for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],t=Math.min(1,(now-w.t0)/w.ms);w.fn(t);if(t>=1){tweens.splice(i,1);w.res();}}
   dropT+=dt;if(dropT>autoSec()&&!S.pushing){dropT=0;if(S.auto){const n=Math.min(multiCount(),Math.floor(S.hand/autoCost()));if(n>0){S.hand-=autoCost()*n;const sd=Math.random()<.5?0:1;launchSpread(sd,n);}}}   // 自動：1枚あたり手持ちをランク別の消費（10〜1枚）使って、選ばれた側に同時投入の枚数ぶん（最大4枚）を位置バラけでほぼ同時に落とす。同時投入は自動だけ（手動タップは常に1枚。2026-12-10 みう明言）。消費は「1枚あたり×同時枚数」、手持ちが足りない時は足りる分だけ落とし、0なら落とさない
-  update(dt,now);draw(now);
+  {const n=dt>.025?2:1;for(let k=0;k<n;k++)update(dt/n,now);}draw(now);   // 物理は今までどおり約1/60秒きざみで進める（30コマの時は2回）
   const diff=S.hand-S.shown;S.shown+=diff*Math.min(1,dt*6);if(Math.abs(S.hand-S.shown)<.5)S.shown=S.hand;
   const txt=String(Math.min(999999,Math.round(S.shown))).padStart(6,'0');
   if(txt!==shownTxt){shownTxt=txt;digitEls.forEach((d,i)=>{d.textContent=txt[i];});}
