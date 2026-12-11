@@ -1440,7 +1440,7 @@ const DECO_DEF=[   // id, 名前, 値段, 置き場所 x,y（360×540の画面�
   {id:'lantern',name:'ランタン',price:2500,x:4,y:198,sc:2,glow:[8,8],bob:2},   // 2026-12-12 みう指示「ランタンだけ動かないの目立つからふわふわさせて」：ほかの飾りと同じ1ドットずつのふわふわ（上下2ドット）
   {id:'rabbit',name:'月うさぎ',price:3000,x:148,y:507,sc:2},
   {id:'snowflake',name:'ゆきの結晶',price:3500,x:48,y:41,sc:1,bob:1},
-  {id:'garland',name:'星のガーランド',price:5000,x:130,y:3,sc:2},
+  {id:'garland',name:'星のガーランド',price:5000,x:130,y:3,sc:2,tilt:.11},   // 2026-12-12 みう指示「☆のガーランドも斜めに傾けて揺らして」：上のまん中を支点に左右へ傾けてゆらす（約6度、1ドットずつ）
   {id:'owl',name:'ふくろう',price:6000,x:179,y:489,sc:2},
   {id:'plane',name:'紙ひこうき',price:7000,x:318,y:148,sc:2,bob:3},
   {id:'chest',name:'宝箱',price:8000,x:266,y:507,sc:2},
@@ -1492,6 +1492,8 @@ function drawDeco(tm){   // 背景のすぐ上（コインより下）に描く�
         glowFill('deco',12,[[0,'rgba(255,236,160,1)'],[1,'rgba(255,236,160,0)']],gx,gy,a);}
       if(N.b2){const R=DECO_PIC[d.id].b2;if(picOk(R)){const L=N.h-N.piv[1],a=reduced()?0:Math.round(Math.sin(tm*1.4)*.09*L)/L;   // ブランコ：ロープと座席を雲の下の支点でゆらす（約5度）。雲はあとから描いてロープの上の端をかくす。2026-12-12 みう指示「カクッとにする」：座席が1ドットずつ動く角度だけ使い、ぼかさずに描く（ほかの飾りとそろえる）
         ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(x+N.piv[0]),Math.round(y+N.piv[1]));ctx.rotate(a);ctx.drawImage(R,-N.piv[0],-N.piv[1],N.w,N.h);ctx.restore();ctx.imageSmoothingEnabled=false;}}
+      if(d.tilt&&!reduced()){const L=N.h,a=Math.round(Math.sin(tm*1.1+k*1.7)*d.tilt*L)/L;   // 傾けてゆらす飾り（ガーランド）：いちばん下が1ドットずつ動く角度だけ使い、ぼかさずに描く
+        ctx.save();ctx.translate(Math.round(x+N.w/2),y);ctx.rotate(a);ctx.drawImage(P,-N.w/2,0,N.w,N.h);ctx.restore();continue;}
       ctx.drawImage(P,x,y,N.w,N.h);continue;}
     const im=decoSprite(d.id);let x=d.x,y=d.y;
     if(d.bob&&!reduced())y+=Math.round(Math.sin(tm*1.3+k*1.7)*d.bob);
