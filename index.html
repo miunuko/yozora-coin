@@ -637,8 +637,9 @@ function landSE(w=0){const b=SND.buf&&SND.buf.drop;if(!b)return sfx.drop(w);
 const FALL_LAG=.5;   // 手前落ちの音のラグ（2026-12-10 みう指示「0.5秒のラグをつくって」）：盤からコインが落ちた直後ではなく、0.5秒遅れて鳴らす。音の再生スケジュール側（AudioContext の開始時刻）にだけ足し、枚数カウントや手持ち加算などの進行タイミングは変えない
 function fallChime(n=1,w=0){const b=SND.buf&&SND.buf.land;if(!b)return;   // 手前落ちに重ねる候補3「coin clink」のチャリン（SE_B64.land を再利用）。落ちた枚数分（最大5つ）を 45ms 間隔＋小さなランダムでずらして鳴らし、ジャラジャラ感を足す（2026-12-10 みう指示「追加してみてジャラジャラするかな」）。1枚の時は1つだけの控えめさ。既存の splash／pile は消さずに重ねる。音量は全体が突出しないよう約 .22。w は開始までの遅れ（手前落ちは FALL_LAG を渡して一式 0.5 秒遅らせる）
   const m=Math.min(n,5);for(let i=0;i<m;i++)play(b,.35*(.85+Math.random()*.3),.96+Math.random()*.08,w+i*.045+Math.random()*.02);}
-let TONE_K=1;const SE_WIN_K=1.68;   // 揃った時の音（ファンファーレ・当たりの音・流れ星タイムで揃ったキラーン）だけ大きく：2026-12-12 みう指示で一度約1.4倍、同日「揃った時の音を少し上げて」でその約1.2倍の1.68に。tone() にだけ効くので、コインの音（ファンファーレに重なるコインの雨も含む）とセンサーはそのまま
+let TONE_K=1;const SE_WIN_K=2.52,SE_STOP_K=1.5;   // 揃った時の音（ファンファーレ・当たりの音・流れ星タイムで揃ったキラーン）は2026-12-12 みう指示で1.4→1.68→2.52（最後は「さらに1.5倍」）。SE_STOP_K はリールが1つ止まる音（ふつうの停止音と、数字3つ目から止まった瞬間のキラーン）だけを1.5倍にする。どちらも tone() にだけ効くので、回転中のtick・UI・コインの音（ファンファーレに重なるコインの雨も含む）・センサーはそのまま。流れ星タイムで揃ったキラーンは揃った音側（loud）で1.5倍になるので二重には掛けない
 const loud=f=>{TONE_K=SE_WIN_K;try{f();}finally{TONE_K=1;}};
+const stopLoud=f=>{const q=TONE_K;TONE_K=q*SE_STOP_K;try{f();}finally{TONE_K=q;}};   // リール停止音だけ1.5倍（元の倍率に戻すので、ほかの音へ漏れない）
 function tone(f,dur,vol=.12,type='triangle',when=0,f2){   // 「ピン」「ポロン」用の短い音
   vol*=TONE_K;
   if(!SND.on||!SND.ctx)return;const c=SND.ctx,t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();
@@ -655,7 +656,7 @@ const sfx={
     if(n>=3){splash(.8,FALL_LAG);for(let i=0;i<Math.min(n,6);i++)pile(1.3,FALL_LAG+Math.random()*.1);}   // ver.2調整 2026-12-10 みう指示「メダルが手前に落ちた時の音だけ大きく」：手前落ちだけ約1.6倍（splash .5→.8、粒 最大4→6・.8→1.3）。ほかのコイン音は元の大きさ   // 3枚以上いっしょ＝ジャラッ（coinsplash＋Coins 2）
     else for(let i=0;i<n;i++)pile(1.6,FALL_LAG+i*.05);},   // 1〜2枚の手前落ちも約1.6倍（ver.2調整 2026-12-10）                     // 1〜2枚＝たまったコインにチャリン（Coins 2）
   hole(){tone(1318,.25,.225,'sine');tone(1976,.35,.2025,'sine',.07);},   // 感知板の音：2026-12-12 に一度最初の約3倍（.1/.09→.3/.27）にしたあと、みう指示「センサー音量を少し下げて」で0.75倍（.225/.2025、最初よりは約2.25倍）
-  reelStop(){tone(880,.05,.05,'square');},
+  reelStop(){stopLoud(()=>tone(880,.05,.05,'square'));},   // リールが止まる「カッ」：.05×1.5=.075（通常・リーチ外れ・流れ星抽選の外れで共通。回転中の tick はそのまま）
   stockUp(lv){const k=Math.min(1.8,1+lv*.06);[784,988,1319].forEach((f,i)=>tone(f*k,.12,.06,'square',i*.07));},   // 使うストックが2倍：ピ・ピ・ピッと上がる（段が上がるほど高く）
   stockDrop(){tone(988,.1,.05,'triangle');tone(740,.2,.05,'triangle',.08);},   // ストックが足りなくて消費が1にもどる：ポロン
   stockReset(){[1568,1319,1047,784].forEach((f,i)=>tone(f,.18,.06,'triangle',i*.06));tone(2093,.5,.04,'sine',.3);},   // 数字がそろってリセット：シャララ…と下りて軽くなる
@@ -1018,7 +1019,7 @@ const FX={
       if(S.pushing||rewardQ.length){const from=teased?i+1:i;for(let j=from;j<NREEL;j++)run.hold(j);await flushRewards();await waitPushEnd();for(let j=from;j<NREEL;j++)run.unhold(j);}   // せり出し中は次のリールの抽選を始めない：抽選中だったリールは止まり切り、まだ止まっていないリールを全部凍結してせり出し終了（台が戻り暗転が終わる）まで待つ。終了したら保留中の報酬を払い出してから、次のリールの抽選を再開する（リーチで止め切ったリールは凍結・再開の対象から外す。本実装 main-v2 2026-12-09 みう決定：スロットの停止はリール単位／報酬はせり出し終了後）
       if(!teased)await run.landed(i);run.hold(i);stopped.add(i);show(cells[i],res[i]);cells[i].classList.remove('wait');
       const reach=i>0&&res[i]===res[i-1],numReach=reach&&/[1-9]/.test(res[i]),runLen=(()=>{let j=i;while(j>0&&res[j-1]===res[i])j--;return i-j+1;})();   // ver1.3：光・音・じらしのリーチ演出は数字が連続3つそろってから。★☾の並びは通常停止し、3つ以上なら払い出しだけ行う
-      if(numReach&&runLen>=3)sfx.kiran(runLen-1);else sfx.reelStop();   // 止まった瞬間の音：数字3つ目からはキラーン（段階は従来と同じ）、2つ目まではふつうの止まる音
+      if(numReach&&runLen>=3)stopLoud(()=>sfx.kiran(runLen-1));else sfx.reelStop();   // 止まった瞬間の音：数字3つ目からはキラーン（段階は従来と同じ）、2つ目まではふつうの止まる音。どちらも停止音として1.5倍（2026-12-12 みう指示）。キラーン全体は上げていないので虹色・飾り・トロフィー等はそのまま
       if(!reach&&teased&&MISS_FX)await missFx(i,teased);   // リーチがはずれた（いまは演出無し：ふつうに止まるだけ）
       if(!reach)clearReach();
       if(!reach&&teased){if(teased>=3)await payOrQueue(i-teased,teased,res[i-1]);else await wait(rm?150:REEL_MISS_MS);planFrom(i+1,rm?80:REEL_STOP_MS);}
