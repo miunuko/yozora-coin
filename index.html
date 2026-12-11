@@ -170,7 +170,8 @@ body.rm #noteBtn.new{animation:none}
 .zkh b{color:var(--gold);font-weight:400}
 .zks{font-size:3.4cqw;color:var(--sub);line-height:1.6}
 .zks i{font-style:normal;display:inline-block;width:5cqw;color:#5f5c9e}
-.zks.on{color:var(--ink)}.zks.on i{color:var(--gold)}
+.zks.on{color:var(--ink)}
+.zks.ach{display:flex;align-items:baseline;gap:0;font-size:3.8cqw;padding:1.2cqw 0}.zks.ach b{margin-left:auto;padding-left:2cqw;font-weight:400;color:var(--sub);font-size:3.3cqw;white-space:nowrap}.zks.ach.on b{color:var(--gold)}.zks.on i{color:var(--gold)}
 .shop{position:absolute;left:4%;right:4%;top:9%;bottom:3%;z-index:7;background:rgba(20,20,58,.97);border:.8cqw solid var(--line);border-radius:2cqw;box-shadow:0 2cqw 0 #0d0e33;padding:3cqw;overflow-y:auto}
 .shop[hidden]{display:none}
 .shop-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1cqw}
@@ -287,6 +288,7 @@ body.rm #noteBtn.new{animation:none}
 <li>空の月は、ほんとの今日の月の形だよ。満月の夜（前後1日くらい）は月がふんわり光って、流れ星メダルが2倍出やすくなる。</li>
 <li>台に描いてある星座の星は、記録をひとつ達成するごとに光るよ（星ひとつで +200）。星座の星がぜんぶ光ると完成で +2,000。どの記録でどの星が光るかは、記録ノートの星座図鑑で見られるよ。</li>
 <li>SHOPのいちばん下に「飾り」の棚があるよ。コインで買うと、空や雲の上、台の横に飾られるよ（24種類）。買ったものは押すたびに飾る／しまうを切りかえられるよ。</li>
+<li>記録ノートの「実績」には、SHOPのレベルをぜんぶMAXにする、飾りをぜんぶ買う、の2つがあるよ。とれたらお祝いして、とった日が書かれるよ。</li>
 <li>SHOPのとなりのノートのアイコンで記録ノートが見られるよ（最高の一撃、タワー崩しの回数、流れ星の当たりの回数など）。記録をこえるとアイコンが光るよ。</li>
 <li>お留守番ボーナス：閉じていた間もコインが少しずつたまるよ（3分以上はなれていたら、1分につき5枚。最大12時間分の3,600枚）。開くと「おかえり」でまとめてもらえる。</li>
 </ul>
@@ -342,6 +344,7 @@ body.rm #noteBtn.new{animation:none}
 <button type="button" data-fx="rainbowCoin" data-d="虹色コイン：たまに上から落ちてくる虹色のコイン。手前に落ちると +100"><span class="ic" style="background:linear-gradient(135deg,#ff5f7a,#f6e04f,#6ee07a,#5fb8ff,#b07aff);color:#fff">☾</span><span><strong>虹色コイン</strong><small>手前に落ちると +100</small></span></button>
 <button type="button" data-fx="okaeriDemo" data-d="おかえり：閉じていた間のお留守番ボーナス（見本は1時間はなれていた時の +300）"><span class="ic" style="background:#fff3c8;color:#b07d1a">☾</span><span><strong>おかえり</strong><small>1時間はなれていた時の見本</small></span></button>
 <button type="button" data-fx="decoAll" data-d="飾りコレクション：24種類の飾りをぜんぶ出して見るよ（見本。買ったことにはならない。もう一度押すともどる）"><span class="ic" style="background:#2b2a66;color:#ff9ec2">✿</span><span><strong>飾りをぜんぶ見る</strong><small>見本。もう一度でもどる</small></span></button>
+<button type="button" data-fx="achDemo" data-d="実績：SHOPのレベルをぜんぶMAXにした時や、飾りをぜんぶ買った時のお祝い（見本。記録にはならない）"><span class="ic" style="background:#f6c94f;color:#7a4f10">♛</span><span><strong>実績のお祝い</strong><small>見本</small></span></button>
 <button type="button" data-fx="zukanDemo" data-d="星座図鑑：台の星座の星がひとつ光るよ。星座の星がぜんぶ光ると完成（見本。記録とは関係なくともる）"><span class="ic" style="background:#2b2a66;color:#f6c94f">★</span><span><strong>星をともす</strong><small>見本。押すたびにひとつ</small></span></button>
 <button type="button" data-fx="fullMoonDemo" data-d="満月の夜：月のまわりがふんわり光って、流れ星メダルが2倍出やすくなるよ（もう一度押すと今日の月にもどる）"><span class="ic" style="background:#2b2a66;color:#fff3c8">○</span><span><strong>満月の夜</strong><small>見本。もう一度で今日の月</small></span></button>
 <button type="button" data-fx="add100k" data-d="10万コイン取得：手持ちに100,000コインを足すよ（デバッグ用）"><span class="ic" style="background:#f6c94f;color:#7a4f10">＋</span><span><strong>10万コイン取得</strong><small>手持ちに100,000コイン</small></span></button>
@@ -676,7 +679,7 @@ function sensorHit(c){                // 感知板の上を通って下に落ち
   reelsEl.classList.remove('ping');void reelsEl.offsetWidth;reelsEl.classList.add('ping');
   if(S.spinQ<SPIN_MAX)S.spinQ++;
 }
-const REC={fullMoon:0,best:0,maxHand:0,drops:0,pushes:0,crumbles:0,numHits:0,longest:0,sevens:0,meteors:0,meteorHits:0,rainbows:0,okaeri:0,okaeriTotal:0};   // 追加機能B 記録ノート（セーブにも入る）
+const REC={six7:0,shopMaxAt:0,decoAllAt:0,fullMoon:0,best:0,maxHand:0,drops:0,pushes:0,crumbles:0,numHits:0,longest:0,sevens:0,meteors:0,meteorHits:0,rainbows:0,okaeri:0,okaeriTotal:0};   // 追加機能B 記録ノート（セーブにも入る）
 let comboSum=0,comboT=-1e9;var noteBtnEl;
 function recordGain(v){const now=performance.now();comboSum=now-comboT<=COMBO_GAP?comboSum+v:v;comboT=now;if(comboSum>REC.best){REC.best=comboSum;if(REC.best>=300&&noteBtnEl)noteBtnEl.classList.add('new');}}   // 1.5秒以内につづいた回収をまとめて「一撃」。記録をこえたらノートのアイコンがきらっ
 function recordAway(n){REC.okaeri++;REC.okaeriTotal+=n;}
@@ -892,7 +895,7 @@ const FX={
     }
     run.stop();
     if(hits>=3){   // 報酬は通常の当たりと同一（2026-12-10 みう決定）：最終的に固定された連続区間の長さ hits と固定数字 n で、通常の配当表（dropNumberPayout＝通常スロットの payRun と共通。偶／奇／7 の区別と PAY_MULT=1.2 込み）で決め、金コイン＋束の上乗せで払い出す。旧「固定数×50」精算と固定ごとのその場払い（payFix）は両方とも廃止。ペアだけ（hits=2）で終わった場合は、通常の当たりと同じく配当なし（配当は3つから）
-      REC.meteorHits++;
+      REC.meteorHits++;if(n===7&&hits>=6)REC.six7++;   // 流れ星タイムで7が6つそろった時も数える
       while(S.pushing)await wait(100);   // せり出し中に終わった場合は、せり出しが終わってから払い出す（通常経路の rewardQ と同じ扱い：確定した報酬は保留し、せり出し終了後に払う）
       sfx.win();
       const at=cells.findIndex(c=>c.classList.contains('lock'));for(let q=0;q<hits;q++)hitCell(cells[at+q]);   // そろった並びを通常の当たりと同じく光らせる
@@ -926,7 +929,8 @@ const FX={
     return c;
   },
   okaeriDemo(){welcomeBack(awayBonus(60*60*1000));},
-  decoAll(){decoPreview=!decoPreview;},   // 見本用：飾りをぜんぶ出して見る（買ったことにはならない）
+  decoAll(){decoPreview=!decoPreview;},
+  achDemo(){achQ.push(1);if(!achBusy)runAch();},   // 見本用：実績をとった時のお祝い（記録にはならない）   // 見本用：飾りをぜんぶ出して見る（買ったことにはならない）
   zukanDemo(){for(let ci=0;ci<LIT.length;ci++){const si=LIT[ci].indexOf(false);if(si>=0){LIT[ci][si]=true;zkQ.push([ci,si]);if(!zkBusy)runZukan();return;}}},   // 見本用：まだ光っていない星をひとつともす（同じ星座を続けて押すと完成が見られる）
   fullMoonDemo(){moonForce=moonForce===null?.5:null;drawBg();},   // 見本用：満月の夜の見え方（もう一度押すと今日の月にもどる）   // 見本用：1時間はなれていた時のおかえり   // デバッグ：手持ちに10万コイン（ver.2調整11 2026-12-10 みう希望）   // 6つ全部そろい：7が6つでジャックポット
   async reelSpin(){
@@ -973,7 +977,7 @@ const FX={
     const payRun=async(at,len,sym)=>{   // そろった並びを1つ払い出す：数字＝金の配当（全額バラ＋束の上乗せ）、☾＝月の雫、★＝星のメダル（3つで1、4つで2…）
       paidAny=true;await celebrate(len===NREEL?7:len,Array.from({length:len},(_,k)=>at+k),sym);
       hitRun(at,len);const k=Math.min(5,len-2);sfx.win();
-      if(/[1-9]/.test(sym)){numHit=true;REC.numHits++;REC.longest=Math.max(REC.longest,len);if(sym==='7')REC.sevens++;await dropNumberPayout(len,sym,rm);}   // 数字の配当は共通関数 dropNumberPayout（流れ星タイムの報酬も同じものを使う。2026-12-10 みう決定で共通化）。本実装 main-v1：旧 TOWER_HIT_LV 経路（消費8以上で数字がそろうと塔のメダル1枚）は 2026-12-09 みう決定で廃止。塔のメダルは数字そろい枚数制（slotTowerMedals）からのみ出る
+      if(/[1-9]/.test(sym)){numHit=true;REC.numHits++;REC.longest=Math.max(REC.longest,len);if(sym==='7'){REC.sevens++;if(len>=6)REC.six7++;}await dropNumberPayout(len,sym,rm);}   // 数字の配当は共通関数 dropNumberPayout（流れ星タイムの報酬も同じものを使う。2026-12-10 みう決定で共通化）。本実装 main-v1：旧 TOWER_HIT_LV 経路（消費8以上で数字がそろうと塔のメダル1枚）は 2026-12-09 みう決定で廃止。塔のメダルは数字そろい枚数制（slotTowerMedals）からのみ出る
       else if(sym==='☾'){showPop('☾×'+len,'月の雫 +'+k,true);for(let q=0;q<k;q++){FX.moonDrop(false);await wait(rm?120:380);}await wait(rm?300:700);}   // 月の雫のメダルが降ってくる
       else{showPop('★×'+len,'星のメダル +'+k,true);for(let q=0;q<k;q++){FX.starMedal(false);await wait(rm?80:260);}await wait(rm?400:900);}   // 星のメダルが降ってくる
       hidePop();cells.forEach(c=>c.classList.remove('hit'));reelsEl.classList.remove('rainbow');hideBanner();
@@ -1311,7 +1315,20 @@ const ZUKAN=[   // 名前と条件はノートの中だけに出る（盤面は�
   {name:'月のはしご',stars:[['タワー崩し 1回',()=>REC.crumbles>=1],['おかえり 1回',()=>REC.okaeri>=1],['せり出し 10回',()=>REC.pushes>=10],['タワー崩し 10回',()=>REC.crumbles>=10],['満月の夜にあそぶ',()=>REC.fullMoon>=1]]},
   {name:'ちいさな王冠',stars:[['数字そろい 1回',()=>REC.numHits>=1],['7そろい 1回',()=>REC.sevens>=1],['流れ星タイムの当たり 1回',()=>REC.meteorHits>=1]]},
 ];
-const ZK_STAR=200,ZK_DONE=2000;   // 星ひとつで +200、星座が完成したら +2,000
+const ZK_STAR=200,ZK_DONE=2000;
+const shopAllMax=()=>SHOP_ITEMS.every(it=>SHOP[it.key]>=5),decoAll=()=>DECO_DEF.every(d=>DECO[d.id]);
+const achQ=[];let achBusy=false;
+function checkAch(){   // 追加（みう依頼 2026-12-11）：実績「SHOPのレベルぜんぶMAX」「飾りをぜんぶ買う」
+  if(!REC.shopMaxAt&&shopAllMax()){REC.shopMaxAt=Date.now();achQ.push(1);}
+  if(!REC.decoAllAt&&decoAll()){REC.decoAllAt=Date.now();achQ.push(1);}
+  if(achQ.length&&!achBusy)runAch();
+}
+async function runAch(){achBusy=true;
+  try{while(achQ.length){achQ.shift();
+    while(S.spinning||S.pushing||S.fever||shopOpen||welcoming||zkBusy)await wait(300);
+    const rm=reduced();if(noteBtnEl)noteBtnEl.classList.add('new');
+    flash('#fff3c8',.25,700);confetti(rm?14:60,1);sfx.fanfare(5);
+    await wait(rm?900:2200);}}finally{achBusy=false;}}   // 星ひとつで +200、星座が完成したら +2,000
 const LIT=ZUKAN.map(z=>z.stars.map(()=>false)),SHOWN=LIT.map(l=>l.slice());   // LIT＝達成したか、SHOWN＝台の上でもう光らせたか（順番にともすため）
 const zkQ=[];let zkBusy=false,zkFx=null,zkDone=null;
 function checkZukan(){ZUKAN.forEach((z,ci)=>z.stars.forEach(([,f],si)=>{if(!LIT[ci][si]&&f()){LIT[ci][si]=true;zkQ.push([ci,si]);}}));if(zkQ.length&&!zkBusy)runZukan();}
@@ -1620,7 +1637,7 @@ function frame(now){
   if(txt!==shownTxt){shownTxt=txt;digitEls.forEach((d,i)=>{d.textContent=txt[i];});}
   updBonus(now);updBank(dt);
   if(S.hand>REC.maxHand)REC.maxHand=Math.floor(S.hand);
-  if((zkCheckT-=dt)<=0){zkCheckT=.5;if(isFullMoon()&&!moonForce)REC.fullMoon=1;checkZukan();}   // 追加機能C：0.5秒ごとに星座図鑑の条件を見る
+  if((zkCheckT-=dt)<=0){zkCheckT=.5;if(isFullMoon()&&!moonForce)REC.fullMoon=1;checkZukan();checkAch();}   // 追加機能C：0.5秒ごとに星座図鑑の条件を見る
   if(diff>.5)upT=.3;else upT-=dt;cntEl.classList.toggle('up',upT>0);
   requestAnimationFrame(frame);
 }
@@ -1766,11 +1783,14 @@ function renderNote(){   // 追加機能B：記録ノートの中身
   noteMoonEl.textContent=`今夜の月 ${nm}（月齢 ${age}）`;
   const f=v=>Math.floor(v).toLocaleString();
   const row=(name,val,sub)=>`<div class="nrow"><span>${name}${sub?`<small>${sub}</small>`:''}</span><b>${val}</b></div>`;
+  const ach=(name,at,prog)=>{const d=at?new Date(at):null;return `<div class="zks ach${at?' on':''}"><i>${at?'★':'☆'}</i>${name}<b>${at?`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} 達成`:prog}</b></div>`;};
   const zk=ZUKAN.map((z,ci)=>{const L=LIT[ci],n=L.filter(Boolean).length,done=n===L.length;
     return `<div class="zk${done?' done':''}"><div class="zkh"><span>${z.name}</span><b>${done?'完成':n+' / '+L.length}</b></div>`+
       z.stars.map(([t],si)=>`<div class="zks${L[si]?' on':''}"><i>${L[si]?'★':'☆'}</i>${t}</div>`).join('')+`</div>`;}).join('');
   noteRowsEl.innerHTML=
     `<div class="nsec px">星座図鑑</div><p class="shop-note">台の星座の星は、記録をひとつ達成するごとに光るよ。星ひとつで +${ZK_STAR}、星座が完成すると +${ZK_DONE.toLocaleString()}。</p>`+zk+
+    `<div class="nsec px">実績</div>`+ach('SHOPのレベルをぜんぶMAX',REC.shopMaxAt,SHOP_ITEMS.reduce((a,it)=>a+SHOP[it.key],0)+' / '+SHOP_ITEMS.length*5+' レベル')+
+      ach('飾りをぜんぶ買う',REC.decoAllAt,DECO_DEF.filter(d=>DECO[d.id]).length+' / '+DECO_DEF.length+' こ')+
     `<div class="nsec px">コイン</div>`+
     row('最高の一撃',f(REC.best)+' 枚','つづけて手前に落ちた分の合計')+
     row('いちばん多かった手持ち',f(REC.maxHand)+' 枚')+
@@ -1785,6 +1805,7 @@ function renderNote(){   // 追加機能B：記録ノートの中身
     row('数字そろい',f(REC.numHits)+' 回')+
     row('いちばん長いそろい',REC.longest?REC.longest+' つ':'—')+
     row('7そろい',f(REC.sevens)+' 回')+
+    row('7が6つそろい',f(REC.six7)+' 回','流れ星タイムの分も入るよ')+
     row('流れ星タイム',f(REC.meteors)+' 回','当たり（3つ以上）は '+f(REC.meteorHits)+' 回')+
     (isFullMoon()?`<p class="shop-note">今夜は満月。流れ星メダルが2倍出やすいよ。</p>`:`<p class="shop-note">満月の夜は、流れ星メダルが2倍出やすくなるよ。</p>`);
 }
