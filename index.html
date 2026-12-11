@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>夜空のコイン落とし ver1.2</title>
+<title>夜空のコイン落とし ver1.3</title>
 <meta name="claude:search" content="夜空と月がテーマのコイン落とし（コインプッシャー）のブラウザゲーム。タップでコインを落とし、プッシャーで押し出して手持ちを増やす。スロット、流れ星タイム、コインタワー、SHOPのアップグレードがある。ドット絵風の夜空の台。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -388,7 +388,8 @@ const DROP_L=55*K,DROP_R=305*K;          // コインが落ちてくる範囲（
 const SENSOR_HALF=11*K,SENSOR_SWAP_SEC=5,SENSOR_REST=false;   // 感知板：板1枚の幅は±11で固定。枚数は SHOP「感知板プラス」のランクで1〜6枚（sensorCount/sensorXs。配置は感知エリア＝DROP_L〜DROP_R を枚数で等分し各区間の中央）。本実装 main-v1 で変更（2026-12-09 みう決定）：旧「固定3枚＋幅を広げるワイド方式」から枚数方式へ。SENSOR_REST=false：みうの希望で全板常に点灯（trueにすると前の「1枚お休み」に戻る）
 //   // うち1枚はお休み（暗い）。SENSOR_SWAP_SEC秒ごとにランダムで入れかわる＝お休み以外の板が感知
 //   // 感知板：プッシャー手前の面にならぶ光る帯。枚数を増やすと回りやすい（強化は SHOP の枚数ランク）
-const REEL_TICK=130,REEL_SPIN_MS=1300,REEL_STOP_MS=300,REEL_REACH_MS=2400;   // リーチ（となりと同じ絵柄）の時は次が止まるまで REEL_REACH_MS じらす
+const REEL_TICK=130,REEL_SPIN_MS=1300,REEL_STOP_MS=300,REEL_REACH_MS=2400;   // REEL_REACH_MS＝流れ星タイムと、数字6つ目リーチの標準の長さ
+const REEL_REACH_MS_BY_RUN={3:1200,4:1800,5:REEL_REACH_MS};   // ver1.3：通常スロットのリーチは数字3つそろった後だけ。そろっている連続数3／4／5（次が4／5／6つ目）で1.2／1.8／2.4秒
    // スロット：絵柄が変わる間隔・回る時間・1つずつ止まる間隔（ミリ秒）
 const SPIN_MAX=999999999;            // ためておけるスロットのストック（9桁まで）
 const SPIN_STEP=3;   // 2026-12-11 ver1.2：数字がそろわない回が3回で消費段アップ（赤ランプは1・2個まで表示し、3回目で0へ）                   // この回数まわすごとに、1回に使うストックが2倍になる（1→2→4→8…）
@@ -739,7 +740,7 @@ function reelRunner(){   // 決まった順番のまま、それぞれのリー�
     stop(){clearInterval(timer);}
   };
 }
-async function teaseRoll(run,next,target,lv,rm){   // リーチのドキドキ演出（通常スロットの tease と流れ星タイムの抽選で共通。2026-12-10 みう指示で共通化）：対象リールが光って、だんだんゆっくりになりながら決まった順番のまま進み、ちょうど target の絵柄で止まる。所要は通常リーチと同じ REEL_REACH_MS（tick 音・鼓動・hot・キラキラも通常リーチと同一）
+async function teaseRoll(run,next,target,lv,rm,ms=REEL_REACH_MS){   // リーチのドキドキ演出（通常スロットの tease と流れ星タイムの抽選で共通。2026-12-10 みう指示で共通化）：対象リールが光って、だんだんゆっくりになりながら決まった順番のまま進み、ちょうど target の絵柄で止まる。所要は ms（既定 REEL_REACH_MS＝流れ星タイムは従来どおり。通常スロットだけ並びの長さで渡し分ける。tick 音・鼓動・hot・キラキラは共通）
   const c=cells[next];c.classList.add('wait');run.hold(next);
   reelsEl.classList.remove('rch2','rch3','rch4','rch5','rch6');reelsEl.classList.add('rch','rch'+lv);
   showBanner(REACH_TXT[lv],lv);setTimeout(()=>sfx.reach(lv),rm?0:300);   // キラーンのあとにリーチの音
@@ -749,10 +750,10 @@ async function teaseRoll(run,next,target,lv,rm){   // リーチのドキドキ�
     const L=REEL_SYMS.length;let d=((REEL_SYMS.indexOf(target)-stripAt[next])%L+L)%L;if(d<8)d+=L;   // 結果までのコマ数（8〜18コマ）
     const w=[];for(let j=0;j<d;j++){const q=j/(d-1||1);w.push(.35+2.2*q*q);}
     const sum=w.reduce((a,b)=>a+b,0);
-    let el=0;for(let j=0;j<d;j++){const g=REEL_REACH_MS*w[j]/sum;await wait(g);el+=g;nextSym(next);sfx.tick(el/REEL_REACH_MS,lv);}
+    let el=0;for(let j=0;j<d;j++){const g=ms*w[j]/sum;await wait(g);el+=g;nextSym(next);sfx.tick(el/ms,lv);}
   })();
   let t=0;
-  while(t<REEL_REACH_MS){const p=t/REEL_REACH_MS,gap=420-250*p;   // 鼓動の間かくがだんだん短く
+  while(t<ms){const p=t/ms,gap=Math.min(420-250*p,ms-t);   // 鼓動の間かくがだんだん短く
     if(p>.6)c.classList.add('hot');   // 鼓動の音はやめて、リールが進む「カッ」で盛り上げる
     if(lv>=3){const [x,y]=cellXY(next);glintF(x,y,lv>=4?RBW[Math.floor(Math.random()*6)]:'#ffd0dd',lv>=4?4:2,45);}
     await wait(gap);t+=gap;}
@@ -966,7 +967,7 @@ const FX={
     if(S.forceRes){res.splice(0,NREEL,...S.forceRes.slice(0,NREEL));S.forceRes=null;}   // 見本ボタンの時は決まった絵柄   // 左から順に決める：数字はとなりに寄りやすい
     const show=(c,v)=>{c.textContent=v;c.classList.toggle('st',v==='★');c.classList.toggle('mn',v==='☾');const k=REEL_SYMS.indexOf(v);if(k>=0)stripAt[cells.indexOf(c)]=k;};   // 止まった絵柄の位置を覚えておく（次に回る時もそこから順番どおり）
     const stopped=new Set(),run=reelRunner();
-    const teaseAt=j=>j>=2&&/[1-9]/.test(res[j-1])&&res[j-1]===res[j-2];   // ver1.2：リーチ演出は数字だけ（★☾はじらさず通常テンポ）
+    const teaseAt=j=>j>=3&&/[1-9]/.test(res[j-1])&&res[j-1]===res[j-2]&&res[j-1]===res[j-3];   // ver1.3：リーチは数字が連続3つ以上そろった次だけ（2つではじらさない。★☾はずっと通常テンポ）
     const planFrom=(a,gap)=>{const list=[];for(let j=a;j<NREEL;j++){if(j>a&&teaseAt(j))break;list.push(j);}run.plan(list,res,gap);};   // リーチのリールの手前まで止まる位置を合わせる
     const clearReach=()=>{cells.forEach(c=>c.classList.remove('reach','wait','hot','miss','fade'));reelsEl.classList.remove('rch','rch2','rch3','rch4','rch5','rch6','lose');hideBanner();};
     const missFx=async(i,lv)=>{   // リーチがはずれた：ガクッ→灰色→しょんぼり文字（並んだ数で少しずつ大きく）
@@ -977,7 +978,7 @@ const FX={
       await wait(rm?250:lv<=2?900:650);
     };
     let teased=0;   // 前のリールでリーチしてたら、その並んだ数
-    const tease=async(next,lv)=>teaseRoll(run,next,res[next],lv,rm);   // リーチ：次のリールが光ってドキドキ、だんだんゆっくりになって止まる（本体は共通関数の teaseRoll。流れ星タイムの抽選と共用）
+    const tease=async(next,lv,ms)=>teaseRoll(run,next,res[next],lv,rm,ms);   // リーチ：次のリールが光ってドキドキ、だんだんゆっくりになって止まる（本体は共通関数の teaseRoll。流れ星タイムの抽選と共用）
     const hitRun=(at,len)=>{for(let k=at;k<at+len;k++)hitCell(cells[k]);};
     const celebrate=async(lv,idx,sym)=>{   // そろった数(3〜5)で演出の派手さを変える。全部(6つ)そろいは lv7 のいちばん派手な演出
       idx.forEach(k=>hitCell(cells[k]));sfx.fanfare(lv);
@@ -1008,16 +1009,16 @@ const FX={
     for(let i=0;i<NREEL;i++){
       if(S.pushing||rewardQ.length){const from=teased?i+1:i;for(let j=from;j<NREEL;j++)run.hold(j);await flushRewards();await waitPushEnd();for(let j=from;j<NREEL;j++)run.unhold(j);}   // せり出し中は次のリールの抽選を始めない：抽選中だったリールは止まり切り、まだ止まっていないリールを全部凍結してせり出し終了（台が戻り暗転が終わる）まで待つ。終了したら保留中の報酬を払い出してから、次のリールの抽選を再開する（リーチで止め切ったリールは凍結・再開の対象から外す。本実装 main-v2 2026-12-09 みう決定：スロットの停止はリール単位／報酬はせり出し終了後）
       if(!teased)await run.landed(i);run.hold(i);stopped.add(i);show(cells[i],res[i]);cells[i].classList.remove('wait');
-      const reach=i>0&&res[i]===res[i-1],numReach=reach&&/[1-9]/.test(res[i]);   // ver1.2：光・音・じらしのリーチ演出は数字だけ。★☾の並びは通常停止し、3つ以上なら払い出しだけ行う
-      if(numReach)sfx.kiran(teased||1);else sfx.reelStop();   // 止まった瞬間の音：そろったらキラーン、そろわなかったらふつうの止まる音
+      const reach=i>0&&res[i]===res[i-1],numReach=reach&&/[1-9]/.test(res[i]),runLen=(()=>{let j=i;while(j>0&&res[j-1]===res[i])j--;return i-j+1;})();   // ver1.3：光・音・じらしのリーチ演出は数字が連続3つそろってから。★☾の並びは通常停止し、3つ以上なら払い出しだけ行う
+      if(numReach&&runLen>=3)sfx.kiran(runLen-1);else sfx.reelStop();   // 止まった瞬間の音：数字3つ目からはキラーン（段階は従来と同じ）、2つ目まではふつうの止まる音
       if(!reach&&teased&&MISS_FX)await missFx(i,teased);   // リーチがはずれた（いまは演出無し：ふつうに止まるだけ）
       if(!reach)clearReach();
       if(!reach&&teased){if(teased>=3)await payOrQueue(i-teased,teased,res[i-1]);else await wait(rm?150:REEL_MISS_MS);planFrom(i+1,rm?80:REEL_STOP_MS);}
       else if(!reach&&i>0&&!/[1-9]/.test(res[i-1])){let j=i-1;while(j>0&&res[j-1]===res[i-1])j--;if(i-j>=3){for(let k=i+1;k<NREEL;k++)run.hold(k);await payOrQueue(j,i-j,res[i-1]);for(let k=i+1;k<NREEL;k++)run.unhold(k);planFrom(i+1,rm?80:REEL_STOP_MS);}}   // ver1.2：★☾はリーチ・ハズレ間なし。3つ以上の並びが切れた時だけ、残りを止めて通常どおり払い出してから再開（最後まで続く並びはループ後の既存経路）   // 3つ以上そろってから切れた（333→6）＝その場でいったん払い出し、2つで切れた＝ハズレで少し止まる   // はずれ：演出は無しで、ちょっとだけ止まる。そのあと残りの止まる位置を合わせ直す
       teased=0;
-      if(numReach&&i<NREEL-1){let j=i;while(j>0&&res[j-1]===res[i])j--;for(let k=j;k<=i;k++)cells[k].classList.add('reach');
+      if(numReach&&runLen>=3&&i<NREEL-1){let j=i;while(j>0&&res[j-1]===res[i])j--;for(let k=j;k<=i;k++)cells[k].classList.add('reach');
         if(S.pushing||rewardQ.length){await flushRewards();await waitPushEnd();}   // リーチ演出は次のリールの抽選そのものなので、せり出し中は始めない（せり出しが終わり、保留中の報酬を払い出してから始める）
-        teased=i-j+1;await tease(i+1,teased===NREEL-1?6:teased);}   // あと1つで全部そろう時はいちばん強いリーチ   // 並んだ数(2〜6)でリーチの盛り上がりが変わる
+        teased=runLen;await tease(i+1,teased===NREEL-1?6:teased,REEL_REACH_MS_BY_RUN[teased]);}   // 連続3／4／5つで1.2／1.8／2.4秒。あと1つで全部そろう時はいちばん強いリーチ
       }   // 止まる間かくは run.plan が決める
     run.stop();clearReach();
     {let j=NREEL-1;while(j>0&&res[j-1]===res[NREEL-1])j--;   // 最後のリールまでつづいた並びはここで払い出し（とちゅうで切れた並びは、切れた瞬間に払い出しずみ）
