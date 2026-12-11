@@ -1610,16 +1610,16 @@ function drawStock(){                 // スロットのストック（数字）
     ctx.fillStyle='#2e2c70';ctx.fillRect(x-5,y-3,10,6);
     ctx.fillStyle=S.fever?(on?'#ff2438':'#57182a'):(on?'#f6c94f':'#4a4690');ctx.fillRect(x-4,y-2,8,4);
     if(on){ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(x-4,y-2,8,1);}}
-  {const lx=x0-12;   // ver1.2：ストック窓の左の赤ランプ（帯ではなく、1つずつ独立した円い枠）。ハズレ1回で下、2回で下+中、3回目は段上げと同時に0（数字揃い・消費戻しでも spinCnt=0 に追随）
+  {const lx=x0-12.2;   // ver1.2：ストック窓の左の赤ランプ（窓の外端 x0-6 から円枠の外端まで隙間3。右の倍率の隙間3と左右対称）（帯ではなく、1つずつ独立した円い枠）。ハズレ1回で下、2回で下+中、3回目は段上げと同時に0（数字揃い・消費戻しでも spinCnt=0 に追随）
    for(let i=0;i<3;i++){const y=STOCK_SY+5.4-i*7.2,on=i<S.spinCnt;ctx.beginPath();ctx.arc(lx,y,2.8,0,7);ctx.fillStyle='#2e2c70';ctx.fill();ctx.strokeStyle='#b8b1e8';ctx.lineWidth=.8;ctx.stroke();ctx.beginPath();ctx.arc(lx,y,2.1,0,7);ctx.fillStyle='#17153f';ctx.fill();ctx.beginPath();ctx.arc(lx,y,1.7,0,7);ctx.fillStyle=on?'#ff3048':'#4a2340';ctx.shadowColor=on?'rgba(255,48,72,.95)':'transparent';ctx.shadowBlur=on?2.5:0;ctx.fill();ctx.shadowBlur=0;if(on){ctx.beginPath();ctx.arc(lx-.6,y-.6,.6,0,7);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fill();}}}   // 円枠の外端 y155.8〜176.6：スロット下の濃い影（下端154.44）と金色5窓（上端178）の内側に余白を持って収める
   if(fx&&fx.kind==='drop'&&ft<1.2){const a=1-ft/1.2;ctx.fillStyle=`rgba(200,195,255,${.35*a})`;ctx.fillRect(x0-8,STOCK_SY-10,tw2+40,20);}   // 消費が1にもどった：うすい紫がすっと消える
   if(fx&&fx.kind==='reset'&&ft<1.2){const a=1-ft/1.2;   // リセット：水色の光がふわっと広がって軽くなる
     const g=ctx.createRadialGradient(STOCK_SX,STOCK_SY,2,STOCK_SX,STOCK_SY,40+30*ft);g.addColorStop(0,`rgba(159,232,255,${.7*a})`);g.addColorStop(1,'rgba(159,232,255,0)');
     ctx.fillStyle=g;ctx.fillRect(STOCK_SX-80,STOCK_SY-80,160,160);}
   if(fx&&fx.kind==='up'&&ft<1.2){const a=1-ft/1.2;const g=ctx.createRadialGradient(STOCK_SX,STOCK_SY,2,STOCK_SX,STOCK_SY,36);g.addColorStop(0,`rgba(255,155,208,${.55*a})`);g.addColorStop(1,'rgba(255,155,208,0)');ctx.fillStyle=g;ctx.fillRect(STOCK_SX-40,STOCK_SY-40,80,80);}
-  if(lv>0){   // 1回に使うストック（×2・×4…）：文字は段・演出にかかわらず常に濃い紫。光の演出より後に描いて薄くならないようにする（2026-12-11 みう指示）
+  if(lv>0){   // 1回に使うストック（×2・×4…）：文字は段・演出にかかわらず常に濃い紫。光の演出より後に描いて薄くならないようにする（2026-12-11 みう指示）。12px（旧9pxの約1.33倍、同日みう指示「もうちょっと大きく」）。窓は桁数で横に伸びても常に中央（x0=STOCK_SX-tw2/2、金色5窓と芯が合う）で、窓は左右均等に広がり、赤ランプは左（lx=x0-12.2）・倍率は右（cx=x0+tw2+9）へ同じ移動幅で対称にずれる（窓の外端 x0-6／x0+tw2+6 からの隙間は左右とも3）ので、1〜9桁（SPIN_MAX）× ×256 でも重ならない
     const ct='×'+(2**lv),cx=x0+tw2+9;
-    ctx.font='9px "DotGothic16",monospace';ctx.globalAlpha=1;ctx.fillStyle='#28235f';
+    ctx.font='12px "DotGothic16",monospace';ctx.globalAlpha=1;ctx.fillStyle='#28235f';
     ctx.fillText(ct,cx,STOCK_SY+.5);
     if(pulse)sparkle(cx+ctx.measureText(ct).width/2,STOCK_SY,6*pulse,'#ffd0dd');}
   ctx.restore();
