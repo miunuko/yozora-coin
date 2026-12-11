@@ -536,6 +536,7 @@ const easeInOut=t=>t<.5?4*t*t*t:1-((-2*t+2)**3)/2;  // 台のせり出し
 const backOut=t=>{const c=1.70158;return 1+(c+1)*((t-1)**3)+c*((t-1)**2);}; // ごほうびの「ぽよん」
 const tweens=[];
 const tw=(ms,fn)=>new Promise(res=>tweens.push({t0:performance.now(),ms,fn,res}));
+const twC=(ms,fn)=>new Promise(res=>tweens.push({t0:performance.now(),ms,fn,res,coin:true}));   // コインが落ちる動き用。演出には数えない（2026-12-11 みう指示：コインも置き物も30コマ）
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const coinKind=()=>Math.random()<goldP()?'g':'s';   // 銀が基本、たまに金（確率は SHOP の金ランク込みで goldP()）
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -562,7 +563,7 @@ function launchSpread(side,n){            // 同時投入（自動投入だけ�
 function dropFront(kind){                // 見本用：台の手前ぎりぎりに置いて、すっと手前へ落とす
   const c={x:rnd(110*K,250*K),y:F-R*.4,vx:0,vy:0,kind,lift:reduced()?0:40,a:0,onTop:false,h:0};
   S.coins.push(c);sfx.drop();setTimeout(()=>{c.vy=Math.max(c.vy,85);},reduced()?150:550);   // ふわっと現れてから、すっと手前へ
-  tw(reduced()?150:260,t=>{const e=easeOut(t);c.a=e;if(!reduced())c.lift=40*(1-e);});
+  twC(reduced()?150:260,t=>{const e=easeOut(t);c.a=e;if(!reduced())c.lift=40*(1-e);});
   return c;
 }
 function guardOn(){FX.guard();}
@@ -570,10 +571,10 @@ function dropCoin(kind,x){
   kind=kind||coinKind();
   const py=pushY();                                   // プッシャーの上に落とす
   const c={x:x??rnd(DROP_L,DROP_R),y:Math.max(R,rnd(R+2,py-R*.6)),vx:0,vy:0,kind,lift:0,a:0,onTop:true};
-  if(reduced()){S.top.push(c);dropLandSE(c);tw(150,t=>{c.a=easeOut(t);});return c;}
+  if(reduced()){S.top.push(c);dropLandSE(c);twC(150,t=>{c.a=easeOut(t);});return c;}
   const [,Y,sc]=P(c.x,c.y),h0=(Y+R*sc*2)/sc-PH;        // 画面のいちばん上の外から
   c.lift=h0;c.h0=h0;c.a=1;S.top.push(c);   // 着地の瞬間に実音（候補2の頭。2026-12-10 差し替え）
-  tw(DROP_FALL,t=>{c.lift=h0*(1-t*t);}).then(()=>dropLandSE(c));   // 重力っぽく加速して落ちる。着地した瞬間に、下にコインがあるかどうかで音を選ぶ（ver.2調整24）
+  twC(DROP_FALL,t=>{c.lift=h0*(1-t*t);}).then(()=>dropLandSE(c));   // 重力っぽく加速して落ちる。着地した瞬間に、下にコインがあるかどうかで音を選ぶ（ver.2調整24）
   return c;
 }
 /* ===== 効果音：コインの音はみうちゃんが選んだCC0の音をページの中に埋めこみ（別ファイルで配らない）、ほかは Web Audio で作る ===== */
@@ -1094,8 +1095,8 @@ function stackDetach(r){   // ライダーを通常コインに戻す（その�
 const stackDepth=c=>{let d=0;while(c.stackOn){c=c.stackOn;d++;}return d;};
 function topDrop(r,dep){   // ver.2調整3 2026-12-10 みう「コインの上から落ちる挙動」：プッシャー上で下のコインから外れたコインは、その段の高さから落ちる（ワープしない）。手前のふちを越えていれば、その高さのまま盤面へ落ちる
   const h0=R*.45*Math.max(1,dep);r.lift=h0;r.sl=1;stackStats.drop++;
-  for(let u=r.stackRider,k=1;u;u=u.stackRider,k++)if(!(u.lift>0)){const uh=R*.45;u.lift=uh;tw(170,t=>{if(S.top.includes(u))u.lift=uh*(1-t*t);});}   // 上に乗っていたコインも1段ぶん一緒に下がる
-  tw(Math.sqrt(h0/R)*190,t=>{if(S.top.includes(r)&&r.sl)r.lift=h0*(1-t*t);}).then(()=>{if(S.top.includes(r)&&r.sl){r.lift=0;r.sl=0;sfx.land();}});
+  for(let u=r.stackRider,k=1;u;u=u.stackRider,k++)if(!(u.lift>0)){const uh=R*.45;u.lift=uh;twC(170,t=>{if(S.top.includes(u))u.lift=uh*(1-t*t);});}   // 上に乗っていたコインも1段ぶん一緒に下がる
+  twC(Math.sqrt(h0/R)*190,t=>{if(S.top.includes(r)&&r.sl)r.lift=h0*(1-t*t);}).then(()=>{if(S.top.includes(r)&&r.sl){r.lift=0;r.sl=0;sfx.land();}});
 }   // ver.2調整：何段目か（0＝いちばん下）
 function stackFollow(){   // ライダーを「下の現在位置＋オフセット」へ置き直す（同じエリアにいるペアだけ）。ver.2調整 2026-12-10：下から順に（段の浅い順に）置き直し、下の動きの一部（grip）だけを受け取るので上下が少しずつずれる。ずれが STACK_SLIP を超えたら上は滑り落ちる
   const list=[];for(const arr of [S.top,S.coins])for(const r of arr)if(r.stackOn)list.push([stackDepth(r),r,arr]);
@@ -1717,8 +1718,8 @@ idleReels();
 let FRAME_K=1;   // 電池対策1：今の1コマが60コマ換算で何コマ分か（確率で出すきらめきの回数をそろえる）
 let last=performance.now(),dropT=0,upT=0,shownTxt='',zkCheckT=2;
 function frame(now){
-  const fx60=S.spinning||S.fever||S.pushing||S.rays||S.streak||tweens.length>0||zkFx||zkDone;   // 電池対策1（2026-12-11 みう選択）：スロット・流れ星タイム・せり出し・光の筋・星座の演出の間だけ60コマ
-  if(!fx60&&now-last<1000/10-6){requestAnimationFrame(frame);return;}   // ふだんは約10コマ（2026-12-11 みう選択で30→20コマ、同日みう指示で20→10コマ）
+  const fx60=S.spinning||S.fever||S.pushing||S.rays||S.streak||tweens.some(t=>!t.coin)||zkFx||zkDone;   // 電池対策1（2026-12-11 みう選択）：スロット・流れ星タイム・せり出し・光の筋・星座の演出の間だけ60コマ
+  if(!fx60&&now-last<1000/30-6){requestAnimationFrame(frame);return;}   // ふだんは約30コマ（2026-12-11 みう選択で30→20→10コマ、同日みう指示でコインも置き物も30コマに。落ちるコインの動きは演出に数えない）
   const dt=Math.min(.13,(now-last)/1000);last=now;FRAME_K=dt*60;   // 10コマ（1コマ約0.1秒）でも時間が遅れないよう上限を0.13秒に
   if(shopOpen){requestAnimationFrame(frame);return;}   // SHOP を開いている間はポーズ（物理・自動投入・トゥイーンを止め、盤面は最後のフレームのまま）
   for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],t=Math.min(1,(now-w.t0)/w.ms);w.fn(t);if(t>=1){tweens.splice(i,1);w.res();}}
