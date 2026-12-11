@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>夜空のコイン落とし ver.2</title>
+<title>夜空のコイン落とし ver1.1</title>
 <meta name="claude:search" content="夜空と月がテーマのコイン落とし（コインプッシャー）のブラウザゲーム。タップでコインを落とし、プッシャーで押し出して手持ちを増やす。スロット、流れ星タイム、コインタワー、SHOPのアップグレードがある。ドット絵風の夜空の台。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -284,7 +284,7 @@ body.rm #noteBtn.new{animation:none}
 <li>台の左半分・右半分をタップすると、その側にコインが上から落ちるよ（1枚につき手持ち1枚）。</li>
 <li>ロボットのボタンで自動投入もできるよ（1枚あたり手持ち10〜1枚。SHOP「自動消費ダウン」で安くなる）。SHOP「同時投入」を上げると、自動の時だけ複数枚が位置をバラけて同時に落ちるよ（手動タップはいつも1枚ずつ）。</li>
 <li>コインがプッシャーに押されて手前に落ちると回収：銀 +1／金 +10／ゴールドの束 +100。</li>
-<li>光る感知板を通って落ちると、スロットのストックが +1。ストックがたまるとスロットが自動で回るよ。</li>
+<li>光る感知板を通って落ちると、スロットの下の金色の光が左から1つずつつくよ。5つたまるとスロットのストックが +1 になって、光はリセット。ストックがたまるとスロットが自動で回るよ。</li>
 <li>スロットは1回まわすたびにストックを消費（1→2→4→8…と5回はずれるごとに2倍、数字がそろうと 1 にもどる。256 の回は必ず数字がそろう）。</li>
 <li>特殊なメダル（星・月・塔・流れ星）は、手前に落ちた時だけ効果が出るよ。横から落ちると消えるだけ。</li>
 <li>+300 ボタンは、手持ちが 0 になったら押せるよ（1分に1回まで）。</li>
@@ -394,7 +394,7 @@ const SPIN_MAX=999999999;            // ためておけるスロットのスト�
 const SPIN_STEP=5;                   // この回数まわすごとに、1回に使うストックが2倍になる（1→2→4→8…）
 const SPIN_BASE=1;                   // 1回まわすのに使うストック（はじめ）。5回当たらないと2倍：1→2→4→8→16…
 const SPIN_LV_MAX=29;                // 2倍の上限（2^29 ＝ 536,870,912 で9桁におさまる）
-const NUM_HIT_P=[.13,.21,.27,.35,.44,.55,.65,.78];   // 数字が3つ以上そろう確率（1回あたり）：2倍になった段ごと。数字がそろったら全部リセット。本実装 main-v2 で再調整（2026-12-09 みう決定「当たりにくさを更に少し下げて」＝少し当たりやすく）：旧 [.10,.16,.21,.27,.34,.42,.50,.60] を×1.3目安で持ち上げ、通常段（消費1）を .13 にした。通常段の実効は自然抽選率で決まるため、REEL_NUM_FOLLOW も .37→.45 に上げて自然率を約13%に合わせた（シミュレーション実測：自然率13.1%、消費1の実効13.0%、上段も各段ほぼ目標値どおり。消費256の確定当たりは SURE_COST 側で維持）
+const NUM_HIT_P=[.09,.21,.27,.35,.44,.55,.65,.78];   // 2026-12-11 みう指示：通常段（消費1）だけ約13%→9%。高い段と消費256確定、流れ星は現行のまま   // 数字が3つ以上そろう確率（1回あたり）：2倍になった段ごと。数字がそろったら全部リセット。本実装 main-v2 で再調整（2026-12-09 みう決定「当たりにくさを更に少し下げて」＝少し当たりやすく）：旧 [.10,.16,.21,.27,.34,.42,.50,.60] を×1.3目安で持ち上げ、通常段（消費1）を .13 にした。通常段の実効は自然抽選率で決まるため、REEL_NUM_FOLLOW も .37→.45 に上げて自然率を約13%に合わせた（シミュレーション実測：自然率13.1%、消費1の実効13.0%、上段も各段ほぼ目標値どおり。消費256の確定当たりは SURE_COST 側で維持）
 const SURE_COST=256;                 // この消費（1→2→4→8→16→32→64→128→256）でまわす時は100%数字がそろう
 const TOWER_HIT_LV=3;                // 本実装 main-v1 で無効化（2026-12-09 みう決定で廃止）：旧「消費Lv≧3（消費8以上）で数字がそろうと塔のメダル1枚」経路はなしにし、出現はスロットの数字そろい枚数制（slotTowerMedals）に一本化した。旧値の記録としてだけ残し、payRun では使わない
 const TOWER_DROP_P=1/600;   // 本実装 main-v1 で無効化：上から落ちるコインが塔のメダルになる確率ドロップ（旧 1/600）は廃止し、出現経路はスロットの数字そろい（後述 slotTowerMedals）に一本化した。旧値の記録としてだけ残し、launch では使わない
@@ -404,9 +404,9 @@ const REEL_STAR_P=.3;                // リール1コマが★で止まる確率
 const MOON_SEC=10;                    // 月の雫1枚でつくガードの秒数（つづけて取るとたされる）。本実装 main-v1 で変更（2026-12-09 みう決定）：基本持続を60秒→10秒に短縮。SHOP「月の雫 延長」のランクで +5秒ずつ伸びる（Lv5で35秒）
 const REEL_MOON_FOLLOW=.3;            // 左どなりが☾なら、この確率でまた☾（☾が3つそろう確率 約1%→約8%、★と同じくらい）
 const REEL_MOON_P=.15;               // ☾で止まる確率（のこりは1〜9）
-const REEL_NUM_FOLLOW=.45;            // 数字が出る時、左どなりが数字ならこの確率で同じ数字になる（そろいやすさ。★☾の確率は変わらない）。本実装 main-v2 で調整（2026-12-09 みう決定で少し当たりやすく）：.37→.45。自然抽選だけで数字が3つ以上そろう率が約10%→約13%になり、NUM_HIT_P の通常段13%がそのまま実効になる（シミュレーション実測で確認）。※実際の抽選では下の REEL_NUM_FOLLOW_LV（段ごとの値）を使い、この値は通常段（消費1）の値と一致させてある
-const REEL_NUM_FOLLOW_LV=[.45,.47,.49,.51,.53,.55,.57,.59,.59];   // 本実装 main-v2 で追加（2026-12-09 みう決定「消費が多くなっていくほど4つ・5つ・6つ揃いを当たりやすくして。1番低い確率はそのまま」）：follow 確率を消費の段（spinLv）ごとに少しずつ上げ、段が上がるほど数字の並びが長く伸びやすくする。通常段（消費1）は現行の .45 のまま不変
-const NUM_NAT_P_LV=[.130,.139,.147,.154,.163,.171,.180,.189,.189];   // 各段の follow 値での「自然抽選だけで数字が3つ以上そろう率」（シミュレーション実測）。follow を上げると自然率も上がるため、当たり率が NUM_HIT_P の目標どおりになるよう reelSpin の extra（足りない分の確率）をこの値で補正する。通常段は NUM_HIT_P[0]=.13 と一致
+const REEL_NUM_FOLLOW=.3392;   // 2026-12-11：通常段の自然率を厳密計算で8.9996%に調整            // 数字が出る時、左どなりが数字ならこの確率で同じ数字になる（そろいやすさ。★☾の確率は変わらない）。本実装 main-v2 で調整（2026-12-09 みう決定で少し当たりやすく）：.37→.45。自然抽選だけで数字が3つ以上そろう率が約10%→約13%になり、NUM_HIT_P の通常段13%がそのまま実効になる（シミュレーション実測で確認）。※実際の抽選では下の REEL_NUM_FOLLOW_LV（段ごとの値）を使い、この値は通常段（消費1）の値と一致させてある
+const REEL_NUM_FOLLOW_LV=[.3392,.47,.49,.51,.53,.55,.57,.59,.59];   // 2026-12-11：通常段だけ変更、上段は現行値   // 本実装 main-v2 で追加（2026-12-09 みう決定「消費が多くなっていくほど4つ・5つ・6つ揃いを当たりやすくして。1番低い確率はそのまま」）：follow 確率を消費の段（spinLv）ごとに少しずつ上げ、段が上がるほど数字の並びが長く伸びやすくする。通常段（消費1）は現行の .45 のまま不変
+const NUM_NAT_P_LV=[.090,.139,.147,.154,.163,.171,.180,.189,.189];   // 2026-12-11：通常段だけ9%、上段は現行値   // 各段の follow 値での「自然抽選だけで数字が3つ以上そろう率」（シミュレーション実測）。follow を上げると自然率も上がるため、当たり率が NUM_HIT_P の目標どおりになるよう reelSpin の extra（足りない分の確率）をこの値で補正する。通常段は NUM_HIT_P[0]=.13 と一致
 const FORCED_LEN_W=[[80,20,0,0],[72,24,4,0],[64,27,8,1],[56,29,12,3],[48,30,16,6],[40,31,20,9],[33,31,23,13],[27,30,26,17],[22,29,28,21]];   // 本実装 main-v2 で追加（同上みう決定）：自然抽選でそろわなかった時に「足りない分」で並べる並びの長さ（3つ／4つ／5つ／6つ）の重みを段ごとに変え、段が上がるほど長い並びが出やすくする。通常段は現行どおり 3つ80%・4つ20%
 const numFollow=()=>REEL_NUM_FOLLOW_LV[Math.min(S.spinLv,REEL_NUM_FOLLOW_LV.length-1)];   // いまの段の follow 確率
 const numNatP=()=>NUM_NAT_P_LV[Math.min(S.spinLv,NUM_NAT_P_LV.length-1)];   // いまの段の自然率（extra 補正用）
@@ -428,7 +428,7 @@ const NREEL=6;   // スロットのリールの数（みうの希望で7→6）�
 const REEL_SYMS=['1','2','3','4','5','6','7','8','9','★','☾'];   // スロットの絵柄11種類。回っている間はこの順番で 1→2→…→9→★→☾→1 と流れる（みうの希望で固定）
 const REEL_IV_MIN=100,REEL_IV_MAX=165;   // 止まる位置を合わせるために、1コマの間かくをこの範囲で少しだけ変える（ふつうは REEL_TICK）
 const REEL_MISS_MS=1000;              // リーチがはずれた時、次のリールが止まるまでちょっと間をおく
-const STAR_END_MAX=5,STAR_END_P=3*(1-REEL_STAR_P-REEL_MOON_P)/9,STAR_MISS_GAP=500;   // STAR_MISS_GAP：抽選が外れた後、次の抽選を始めるまでの間（ms）。当たり後の移行には入れない（2026-12-10 みう実機指摘「ハズレで次の抽選に行くのが早すぎる」）   // 流れ星タイムの両端抽選（2026-12-10 みう新仕様で作り替え）：再抽選はルーレット1箇所ごとに最大5回まで。揃ったら固定して外側の隣へ移行し、カウントは1から。隣が5回外れたら **その端だけ** 終了し、もう片方の端は継続する。全体の終了は両端とも終わった時（2026-12-10 みう訂正）。揃う確率は通常時の3倍＝通常スロットで1リールが特定の数字に止まる確率（数字が出る確率 (1-REEL_STAR_P-REEL_MOON_P)=.55 を9で割った約6.1%）の3倍で約18.3%（STAR_END_P は式のまま計算され .1833… になる）。抽選の見せ方は通常リーチの tease と共通（teaseRoll／REEL_REACH_MS。2026-12-10 みう実機指摘「演出長すぎ。ドキドキ感も通常リーチと同じに」で、回転2倍の STAR_SPIN_MS は廃止）。開始時の流星の横切り（S.streak）など他の演出は等倍のまま。旧仕様（最大10回・45%・通常テンポ）は廃止
+const STAR_END_MAX=5,STAR_END_P=1-.5**(1/5),STAR_MISS_GAP=500;   // STAR_MISS_GAP：抽選が外れた後、次の抽選を始めるまでの間（ms）。当たり後の移行には入れない（2026-12-10 みう実機指摘「ハズレで次の抽選に行くのが早すぎる」）   // 流れ星タイムの両端抽選（2026-12-10 みう新仕様で作り替え）：再抽選はルーレット1箇所ごとに最大5回まで。揃ったら固定して外側の隣へ移行し、カウントは1から。隣が5回外れたら **その端だけ** 終了し、もう片方の端は継続する。全体の終了は両端とも終わった時（2026-12-10 みう訂正）。揃う確率は通常時の3倍＝通常スロットで1リールが特定の数字に止まる確率（数字が出る確率 (1-REEL_STAR_P-REEL_MOON_P)=.55 を9で割った約6.1%）の3倍で約18.3%（STAR_END_P は式のまま計算され .1833… になる）。抽選の見せ方は通常リーチの tease と共通（teaseRoll／REEL_REACH_MS。2026-12-10 みう実機指摘「演出長すぎ。ドキドキ感も通常リーチと同じに」で、回転2倍の STAR_SPIN_MS は廃止）。開始時の流星の横切り（S.streak）など他の演出は等倍のまま。旧仕様（最大10回・45%・通常テンポ）は廃止
 const STOCK_SX=180,STOCK_SY=168;     // ためた回数の表示（スロットの下の紫の壁）
 const GOLD_P=1/110;                  // 金のメダルの出やすさ（基本値）。本実装 main-v1 の SHOP 実装で元の 1/11 の 1/10 に下げた（2026-12-09 みう決定）。実際の確率は SHOP「金コイン率アップ」のランク倍率込みで goldP() が返す（Lv5 で元の約1.42倍）
 const GOLD_VALUE=10,SILVER_VALUE=1;const GOLD_BUNDLE=10;   // ゴールドの束＝金メダル10枚
@@ -517,7 +517,7 @@ const COL={
   meteor:{face:'#c22440',hi:'#ff9aa8',edge:'#8e1428',rim:'#57081a',mark:'#fff3c8'},   // 流れ星メダル：濃い赤に✦の印（2026-12-10 みう決定で追加）
   goldBundle:{face:'#f3c24a',hi:'#ffe594',edge:'#c48b2c',rim:'#8a5d1c',mark:'#d4942a'},
   rainbow:{face:'#ffffff',hi:'#ffffff',edge:'#ffffff',rim:'#7a5cc0',mark:'#ffffff'}};   // 虹色コイン（追加機能A）：実際の色は coin() で時間とともに虹色にめぐる   // ゴールドの束（綴り）：色は金コインと同じ明るい金（2026-12-09 みう指示で復帰）
-const S={auto:false,pushQ:false,towerQ:0,meteorQ:0,spinQ:0,spinning:false,sensorFlash:[0,0,0,0,0,0],sensorOff:SENSOR_REST?0:-1,spinLv:0,costLv:0,spinCnt:0,starLeft:5,stockFx:null,sensorT:0,hand:3000,shown:3000,stars:3,coins:[],top:[],falls:[],sparks:[],towers:[],base:90,extra:0,dim:0,
+const S={auto:false,pushQ:false,towerQ:0,meteorQ:0,spinQ:0,sensorCnt:0,spinning:false,sensorFlash:[0,0,0,0,0,0],sensorOff:SENSOR_REST?0:-1,spinLv:0,costLv:0,spinCnt:0,starLeft:5,stockFx:null,sensorT:0,hand:3000,shown:3000,stars:3,coins:[],top:[],falls:[],sparks:[],towers:[],base:90,extra:0,dim:0,
   pushing:false,collect:0,fever:false,cur:{a:0,h:0,until:0,ending:false,flick:1},streak:null,time:0};
 
 /* ===== 共通の道具：イージングとトゥイーン ===== */
@@ -677,11 +677,11 @@ sndBtn.addEventListener('click',()=>{   // 音のオン・オフ（アイコン�
 });
 document.addEventListener('pointerdown',()=>{if(SND.on&&!SND.ctx)sndInit();},{once:true,capture:true});   // 音ON始まり用：最初のタップ（ジェスチャー内）で AudioContext を用意する。これ以降は通常どおり鳴る
 
-function sensorHit(c){                // 感知板の上を通って下に落ちた時：帯とスロットがぴかっ、スロット回数を1つためる
+function sensorHit(c){                // 感知板の上を通って下に落ちた時：帯とスロットがぴかっ。5回でスロットのストック+1、進捗リセット（2026-12-11 みう指示）
   S.sensorFlash[c.si]=1;sfx.hole();
   const [X,Y,sc]=P(c.x,pushY());glint(X,Y-PH*sc*.5,'#fff3c8',reduced()?3:8,90);
   reelsEl.classList.remove('ping');void reelsEl.offsetWidth;reelsEl.classList.add('ping');
-  if(S.spinQ<SPIN_MAX)S.spinQ++;
+  S.sensorCnt++;if(S.sensorCnt>=5){S.sensorCnt=0;if(S.spinQ<SPIN_MAX)S.spinQ++;}
 }
 const REC={trophyAt:0,six7:0,shopMaxAt:0,decoAllAt:0,fullMoon:0,best:0,maxHand:0,drops:0,pushes:0,crumbles:0,numHits:0,longest:0,sevens:0,meteors:0,meteorHits:0,rainbows:0,okaeri:0,okaeriTotal:0};   // 追加機能B 記録ノート（セーブにも入る）
 let comboSum=0,comboT=-1e9;var noteBtnEl;
@@ -862,7 +862,7 @@ const FX={
     return c;
   },
 
-  /* 演出5 流れ星タイム：流れ星が横切る→隣同士のペアを固定→両端を抽選（1箇所ごとに最大5回。揃ったら固定して外側へ移行し、カウントは1から。5回外れたらその端だけ終了し、もう片方は継続。両端とも終わったら全体終了）。揃う確率は通常時の3倍。抽選の見せ方は通常リーチの tease と共通（teaseRoll／REEL_REACH_MS でだんだんゆっくり・tick・鼓動）で、色だけ赤（.fever。rch の色も赤に統一）。回転2倍（STAR_SPIN_MS）は 2026-12-10 みう実機指摘で廃止。流星の横切り（S.streak）など他の演出は等倍。赤い演出の間は固定ペア以外のリールを ★☾★☾ で埋める（開始時に1回だけ、埋め直しなし。2026-12-10 みう指示・同日訂正）。報酬は通常の当たりと同一の配当（dropNumberPayout で金＋束。hits=2 は配当なし。2026-12-10 みう決定で旧・固定数×50と固定ごとのその場払いを廃止）。金色ストック5窓はフィーバー中だけ赤い残り抽選カウンター（S.starLeft：開始5・外れ-1・固定で5に回復、両端共有の1組）に切り替える（2026-12-10 みう指示） */
+  /* 演出5 流れ星タイム：流れ星が横切る→隣同士のペアを固定→両端を抽選（1箇所ごとに最大5回。揃ったら固定して外側へ移行し、カウントは1から。5回外れたらその端だけ終了し、もう片方は継続。両端とも終わったら全体終了）。揃う確率は1か所5回以内で50%。抽選の見せ方は通常リーチの tease と共通（teaseRoll／REEL_REACH_MS でだんだんゆっくり・tick・鼓動）で、色だけ赤（.fever。rch の色も赤に統一）。回転2倍（STAR_SPIN_MS）は 2026-12-10 みう実機指摘で廃止。流星の横切り（S.streak）など他の演出は等倍。赤い演出の間は固定ペア以外のリールを ★☾★☾ で埋める（開始時に1回だけ、埋め直しなし。2026-12-10 みう指示・同日訂正）。報酬は通常の当たりと同一の配当（dropNumberPayout で金＋束。hits=2 は配当なし。2026-12-10 みう決定で旧・固定数×50と固定ごとのその場払いを廃止）。金色ストック5窓はフィーバー中だけ赤い残り抽選カウンター（S.starLeft：開始5・外れ-1・固定で5に回復、両端共有の1組）に切り替える（2026-12-10 みう指示） */
   async shootingStar(){
     if(S.fever)return;S.fever=true;S.starLeft=STAR_END_MAX;REC.meteors++;   // 赤い残り抽選カウンター（金色ストック5窓の流用）は5つ全点灯から開始（2026-12-10 みう指示）
     while(S.spinning)await wait(100);   // スロットが回っている時は止まるのを待つ
@@ -886,7 +886,7 @@ const FX={
       sides.forEach(sd=>cells[sd.i].classList.add('wait'));   // 今抽選している端が分かるように光らせる
       const lv=hits>=NREEL-1?6:hits;   // リーチの段階＝いま固定されている並びの長さ
       cells.forEach(c=>{if(c.classList.contains('lock'))c.classList.add('reach');});   // 並んだ絵柄を通常リーチと同じく光らせる（色は .fever の上書きで赤に統一）
-      const vs=sides.map(()=>Math.random()<STAR_END_P?n:((n+Math.floor(Math.random()*8))%9)+1);   // 1回の抽選：通常時の3倍（約18.3%）で n、はずれは n 以外の数字（端ごとに別々に引く）
+      const vs=sides.map(()=>Math.random()<STAR_END_P?n:((n+Math.floor(Math.random()*8))%9)+1);   // 1回の抽選：約12.944944%で n（5回以内50%。2026-12-11 みう指示）、はずれは n 以外の数字（端ごとに別々に引く）
       await Promise.all(sides.map((sd,k)=>teaseRoll(run,sd.i,String(vs[k]),lv,reduced())));   // 両端そろって回り始め、通常リーチと同じ REEL_REACH_MS で止まる
       let missed=false;const anyHit=vs.some(v=>v===n);   // この回で片側でも揃ったら、揃わなかった側の抽選回数もリセットして5回から（ver.2調整15 2026-12-10 みう指示）
       for(let k=sides.length-1;k>=0;k--){const sd=sides[k],v=vs[k],i=sd.i;
@@ -920,7 +920,7 @@ const FX={
 
   sensor(){const xs=sensorXs(),on=xs.map((_,k)=>k).filter(k=>k!==S.sensorOff),c=dropCoin(null,xs[on[Math.floor(Math.random()*on.length)]]);c.y=Math.max(R,pushY()-R*.7);c.vy=40;},   // 見本用：光っている感知板のどれかの真上、プッシャーの手前ぎりぎりに1枚落とす
 
-  /* スロット：感知板を通るたびに1回。左から順に止まって、となり同士で★が3つ並ぶと星1つ、4つで2つ…最大5つ */
+  /* スロット：感知板5回でストック1つ。左から順に止まって、となり同士で★が3つ並ぶと星1つ、4つで2つ…最大5つ */
   demoSpin(r){S.forceRes=r;FX.reelSpin();},   // 見本用：次の1回を決まった絵柄にしてまわす（ストックは使わない・回数にも数えない）
   demoReach(){FX.demoSpin(['8','8','3','1','★','☾']);},
   demo4(){FX.demoSpin(['2','2','2','2','9','★']);},
@@ -1600,8 +1600,8 @@ function drawStock(){                 // スロットのストック（数字）
     if(pulse){ctx.globalAlpha=1;ctx.fillStyle='#ffffff';}
     ctx.fillText(ct,cx,STOCK_SY+.5);
     if(pulse)sparkle(cx+ctx.measureText(ct).width/2,STOCK_SY,6*pulse,'#ffd0dd');}
-  const can=Math.min(5,Math.floor(S.spinQ/cost));   // ストックのゲージ（金色5個）：いまの消費であと何回まわせるか
-  // 流れ星タイム中（S.fever）は、この金色5窓を赤い「残り抽選カウンター」に切り替えて流用する（2026-12-10 みう指示）：点灯数＝S.starLeft（開始5／抽選が外れるたびに-1／揃ったら5に回復。両端並行でも窓は共有の1組）。フィーバーが終われば通常の金色ストックゲージ表示にそのまま戻る。ピンクの spinCnt ゲージ（下の行）は対象外で不変更
+  const can=Math.max(0,Math.min(4,S.sensorCnt));   // センサー進捗（金色5個）：左から点灯し、5回目でストック+1になって0へリセット（2026-12-11 みう指示）
+  // 流れ星タイム中（S.fever）は、この金色5窓を赤い「残り抽選カウンター」に切り替えて流用する（2026-12-10 みう指示）：点灯数＝S.starLeft（開始5／抽選が外れるたびに-1／揃ったら5に回復。両端並行でも窓は共有の1組）。フィーバーが終われば通常の金色センサー進捗表示にそのまま戻る。ピンクの spinCnt ゲージ（下の行）は対象外で不変更
   for(let i=0;i<5;i++){const x=STOCK_SX+(i-2)*13,y=STOCK_SY+13,on=S.fever?i<S.starLeft:i<can;
     ctx.fillStyle='#2e2c70';ctx.fillRect(x-5,y-3,10,6);
     ctx.fillStyle=S.fever?(on?'#ff2438':'#57182a'):(on?'#f6c94f':'#4a4690');ctx.fillRect(x-4,y-2,8,4);
@@ -1731,7 +1731,7 @@ const resetBtn=document.getElementById('resetBtn');
 function resetGame(){
   for(const k in SHOP)SHOP[k]=0;   // SHOPの購入レベルを全てLv0に
   S.hand=S.shown=3000;bonusAt=-Infinity;bank=0;if(typeof setBank==='function')setBank(false);   // 手持ちと、+300ボタンのクールダウン、貯金（ver.2調整10）
-  S.spinQ=0;S.spinLv=0;S.costLv=0;S.spinCnt=0;S.starLeft=5;S.stockFx=null;S.spinning=false;   // スロットのストック・消費・当たりやすさの段
+  S.spinQ=0;S.sensorCnt=0;S.spinLv=0;S.costLv=0;S.spinCnt=0;S.starLeft=5;S.stockFx=null;S.spinning=false;   // スロットのストック・消費・当たりやすさの段
   S.pushQ=false;S.towerQ=0;S.meteorQ=0;S.fever=false;S.streak=null;S.pushing=false;S.collect=0;S.dim=0;S.extra=0;S.base=90;S.rays=null;
   S.cur={a:0,h:0,until:0,ending:false,flick:1};   // 月の雫のガード
   S.sensorFlash=[0,0,0,0,0,0];
@@ -1902,7 +1902,7 @@ function boardLoad(b){
 function saveGame(){
   try{
     const now=performance.now();
-    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,hand:Math.floor(S.hand),bank,shop:{...SHOP},stars:S.stars,spinQ:S.spinQ,spinLv:S.spinLv,costLv:S.costLv,spinCnt:S.spinCnt,auto:S.auto,snd:SND.on,bonusRest:Math.max(0,bonusAt+60000-now),at:document.hidden&&hiddenAt?hiddenAt:Date.now(),rec:{...REC},zukan:LIT.map(l=>l.map(Number)),deco:{...DECO},board:boardSnap()}));
+    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,hand:Math.floor(S.hand),bank,shop:{...SHOP},stars:S.stars,spinQ:S.spinQ,sensorCnt:S.sensorCnt,spinLv:S.spinLv,costLv:S.costLv,spinCnt:S.spinCnt,auto:S.auto,snd:SND.on,bonusRest:Math.max(0,bonusAt+60000-now),at:document.hidden&&hiddenAt?hiddenAt:Date.now(),rec:{...REC},zukan:LIT.map(l=>l.map(Number)),deco:{...DECO},board:boardSnap()}));
   }catch(e){}
 }
 function loadGame(){
@@ -1911,7 +1911,7 @@ function loadGame(){
   S.hand=S.shown=num(d.hand,S.hand);bank=Math.floor(num(d.bank,0)/BANK_OUT)*BANK_OUT;
   if(d.shop)for(const k in SHOP)SHOP[k]=Math.min(5,Math.floor(num(d.shop[k],0)));
   S.stars=Math.min(pipEls.length,Math.floor(num(d.stars,S.stars)));pipEls.forEach((e,i)=>e.classList.toggle('on',i<S.stars));
-  S.spinQ=Math.floor(num(d.spinQ,0));S.spinLv=Math.floor(num(d.spinLv,0));S.costLv=Math.floor(num(d.costLv,0));S.spinCnt=Math.floor(num(d.spinCnt,0));
+  S.spinQ=Math.floor(num(d.spinQ,0));S.sensorCnt=Math.min(4,Math.floor(num(d.sensorCnt,0)));S.spinLv=Math.floor(num(d.spinLv,0));S.costLv=Math.floor(num(d.costLv,0));S.spinCnt=Math.floor(num(d.spinCnt,0));
   S.auto=!!d.auto;autoBtn.setAttribute('aria-pressed',String(S.auto));autoBtn.classList.toggle('off',!S.auto);
   SND.on=d.snd!==false;sndBtn.setAttribute('aria-pressed',String(SND.on));sndBtn.classList.toggle('off',!SND.on);
   const rest=Math.min(60000,num(d.bonusRest,0));if(rest>0)bonusAt=performance.now()-(60000-rest);
