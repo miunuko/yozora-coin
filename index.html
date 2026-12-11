@@ -263,12 +263,12 @@ body.rm #noteBtn.new{animation:none}
 <div class="shop" id="note" hidden>
 <div class="shop-head"><span class="t px">記録ノート</span><span class="shop-bal px" id="noteMoon"></span></div>
 <div id="noteRows"></div>
-<p class="shop-note">ノートを開いている間、ゲームはお休み中。もう一度アイコンを押すと盤面にもどるよ。</p>
+<p class="shop-note">ノートを開いている間も、盤面はそのまま動いてるよ。もう一度アイコンを押すと盤面にもどるよ。</p>
 </div>
 <div class="shop" id="shop" hidden>
 <div class="shop-head"><span class="t px">SHOP</span><span class="shop-bal px">手持ち <b id="shopBal">0</b> 枚</span></div>
 <div id="shopRows"></div>
-<p class="shop-note">買った効果はすぐ効くよ。「盤面」タブでゲームにもどるよ（開いている間、ゲームはお休み中）。</p>
+<p class="shop-note">買った効果はすぐ効くよ。開いている間も盤面はそのまま動いて、手持ちもその場で変わるよ。</p>
 </div>
 </div>
 <div class="side">
@@ -470,8 +470,8 @@ const sensorCount=()=>1+SHOP.sensor;                // 感知板プラスの枚�
 const sensorXs=()=>{const n=sensorCount(),w=(DROP_R-DROP_L)/n;return Array.from({length:n},(_,i)=>DROP_L+w*(i+.5));};   // 板の中心位置：感知エリア（DROP_L〜DROP_R）を枚数で等分し各区間の中央。板の半幅は SENSOR_HALF（±11）固定で、6枚でも区間幅（約41.7）より板幅（22）が小さく重ならない
 const medalMul=()=>METEOR_ALT_MUL[Math.max(0,Math.min(5,SHOP.medal))];                 // 流星模様率アップ：交互2模様だけの倍率（1/3/6/11/19/30倍）
 const goldP=()=>GOLD_P*1.7**SHOP.gold;              // 金コイン率アップ：基本確率（元の1/10＝1/110）×1.7^ランク（Lv1 ×1.7／Lv2 ×2.89／Lv3 ×4.91／Lv4 ×8.35／Lv5 ×14.2＝元の約1.42倍）
-let shopOpen=false;                                  // SHOP を開いている間は frame ループを止める（ポーズ）
-function buyItem(key){const lv=SHOP[key];if(lv>=5)return false;const price=SHOP_PRICE[lv];if(S.hand<price)return false;S.hand-=price;SHOP[key]++;renderShop();return true;}   // 買う：残高不足・最大ランクなら買えない
+let shopOpen=false;                                  // SHOP／記録ノートを表示中か（2026-12-12 みう指示でポーズは廃止：盤面はそのまま動き、パネル越しの盤面タップ投入だけ無効にする）
+function buyItem(key){const lv=SHOP[key];if(lv>=5)return false;const price=SHOP_PRICE[lv];if(S.hand<price)return false;S.hand-=price;SHOP[key]++;handNow();renderShop();return true;}   // 買う：残高不足・最大ランクなら買えない
 const cv=document.getElementById('cv'),ctx0=cv.getContext('2d');let ctx=ctx0;
 const ctxF=document.getElementById('cv2').getContext('2d');   // 前面レイヤー（落ちてくるコイン）
 const cntEl=document.getElementById('cnt');
@@ -802,7 +802,7 @@ async function welcomeBack(n){   // 追加機能A：おかえり。手持ちに�
   S.hand+=n;if(typeof recordAway==='function')recordAway(n);
   if(welcoming)return;welcoming=true;
   try{
-    while(S.spinning||S.pushing||S.fever||shopOpen)await wait(300);   // ほかの演出のじゃまをしない
+    while(S.spinning||S.pushing||S.fever)await wait(300);   // ほかの演出のじゃまをしない（SHOP／ノート表示中でも盤面は止めない）
     await wait(400);
     const rm=reduced();
     flash('#fff3c8',.22,600);confetti(rm?12:36,1);
@@ -1421,7 +1421,7 @@ function checkAch(){   // 追加（みう依頼 2026-12-11）：実績「SHOPの
 }
 async function runAch(){achBusy=true;
   try{while(achQ.length){const it=achQ.shift();
-    while(S.spinning||S.pushing||S.fever||shopOpen||welcoming||zkBusy)await wait(300);
+    while(S.spinning||S.pushing||S.fever||welcoming||zkBusy)await wait(300);
     const rm=reduced();if(noteBtnEl)noteBtnEl.classList.add('new');
     flash('#fff3c8',.25,700);confetti(rm?14:60,1);sfx._fanfare(5);   // 実績のファンファーレは前の大きさのまま
     if(it==='trophy'){trophyWait=false;const cx=REWARD.x+REWARD.w/2,cy=REWARD.y+REWARD.h/2;sfx.kiran(3);   // トロフィーが右のふちに現れる
@@ -1433,7 +1433,7 @@ function checkZukan(){ZUKAN.forEach((z,ci)=>z.stars.forEach(([,f],si)=>{if(!LIT[
 async function runZukan(){   // 星をひとつずつ順番にともす（ほかの演出が終わってから）
   zkBusy=true;
   try{while(zkQ.length){
-    while(S.spinning||S.pushing||S.fever||shopOpen||welcoming)await wait(300);
+    while(S.spinning||S.pushing||S.fever||welcoming)await wait(300);
     const [ci,si]=zkQ.shift(),rm=reduced(),[X,Y]=P(...CONS[ci][si]);
     SHOWN[ci][si]=true;drawBg();zkFx={ci,si,t0:S.time};
     sfx.kiran(2);tone(1568,.4,.07,'sine');tone(2093,.5,.06,'sine',.1);
@@ -1768,19 +1768,22 @@ function frame(now){
   {const rd=now-(frameP??now);frameP=now;   // ふだん（せり出し中も）は約30コマ（2026-12-11 みう選択で30→20→10コマ→同日みう指示で30→40コマ→2026-12-12 みう指示「もう一回30コマに」で30コマ。落ちるコインの動きは演出に数えない）
    if(!fx60){FRAME_ACC+=rd;if(FRAME_ACC<1000/30-4){requestAnimationFrame(frame);return;}FRAME_ACC=Math.max(0,Math.min(FRAME_ACC-1000/30,1000/30));}else FRAME_ACC=0;}   // 60Hzの画面では2コマに1回、120Hzでは4コマに1回描いて30コマ
   const dt=Math.min(.13,(now-last)/1000);last=now;FRAME_K=dt*60;   // 10コマ（1コマ約0.1秒）でも時間が遅れないよう上限を0.13秒に
-  if(shopOpen){requestAnimationFrame(frame);return;}   // SHOP を開いている間はポーズ（物理・自動投入・トゥイーンを止め、盤面は最後のフレームのまま）
+  // 2026-12-12 みう指示：SHOP／記録ノート（実績）表示中もポーズしない。物理・プッシャー・自動投入・スロット（トゥイーン）はそのまま進む。盤面タップだけ shopOpen で無効
   for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],t=Math.min(1,(now-w.t0)/w.ms);w.fn(t);if(t>=1){tweens.splice(i,1);w.res();}}
   dropT+=dt;if(dropT>autoSec()&&!S.pushing){dropT=0;if(S.auto){const n=Math.min(multiCount(),Math.floor(S.hand/autoCost()));if(n>0){S.hand-=autoCost()*n;const sd=Math.random()<.5?0:1;launchSpread(sd,n);}}}   // 自動：1枚あたり手持ちをランク別の消費（10〜1枚）使って、選ばれた側に同時投入の枚数ぶん（最大4枚）を位置バラけでほぼ同時に落とす。同時投入は自動だけ（手動タップは常に1枚。2026-12-10 みう明言）。消費は「1枚あたり×同時枚数」、手持ちが足りない時は足りる分だけ落とし、0なら落とさない
   {const n=Math.max(1,Math.round(dt*60));for(let k=0;k<n;k++)update(dt/n,now);}draw(now);   // 物理は今までどおり約1/60秒きざみで進める（10コマの時は6回）
   const diff=S.hand-S.shown;S.shown+=diff*Math.min(1,dt*6);if(Math.abs(S.hand-S.shown)<.5)S.shown=S.hand;
-  const txt=String(Math.min(999999,Math.round(S.shown))).padStart(6,'0');
-  if(txt!==shownTxt){shownTxt=txt;digitEls.forEach((d,i)=>{d.textContent=txt[i];});}
+  updDigits();
+  if(!shopEl.hidden)syncShopHand();   // SHOP表示中に盤面で手持ちが増減したら、手持ち表示と買える／買えないをその場で合わせる（値が変わった時だけDOMを触る）
   updBonus(now);updBank(dt);
   if(S.hand>REC.maxHand)REC.maxHand=Math.floor(S.hand);
   if((zkCheckT-=dt)<=0){zkCheckT=.5;if(isFullMoon()&&!moonForce)REC.fullMoon=1;checkZukan();checkAch();}   // 追加機能C：0.5秒ごとに星座図鑑の条件を見る
   if(diff>.5)upT=.3;else upT-=dt;cntEl.classList.toggle('up',upT>0);
   requestAnimationFrame(frame);
 }
+function updDigits(){const txt=String(Math.min(999999,Math.round(S.shown))).padStart(6,'0');
+  if(txt!==shownTxt){shownTxt=txt;digitEls.forEach((d,i)=>{d.textContent=txt[i];});}}
+function handNow(){S.shown=S.hand;updDigits();}   // 購入直後：くるくる演出を待たず盤面カウンターを実際の手持ちに合わせる（どれだけ残ったかその場で分かる）
 requestAnimationFrame(frame);
 const autoBtn=document.getElementById('auto');
 autoBtn.addEventListener('click',()=>{S.auto=!S.auto;autoBtn.setAttribute('aria-pressed',S.auto);autoBtn.classList.toggle('off',!S.auto);});   // 自動／手動の切りかえ（アイコントグル。OFF は斜線＋グレーアウト）
@@ -1898,12 +1901,12 @@ function renderShop(){
   shopBalEl.textContent=Math.floor(S.hand).toLocaleString();
   shopRowsEl.innerHTML=SHOP_ITEMS.map(it=>{const lv=SHOP[it.key],price=lv<5?SHOP_PRICE[lv]:null;
     const dots='●'.repeat(lv)+'○'.repeat(5-lv);
-    const btn=price===null?`<button type="button" class="sbuy" disabled>MAX</button>`:`<button type="button" class="sbuy" data-buy="${it.key}"${S.hand<price?' disabled':''}>${price.toLocaleString()}枚</button>`;
+    const btn=price===null?`<button type="button" class="sbuy" disabled>MAX</button>`:`<button type="button" class="sbuy" data-buy="${it.key}" data-price="${price}"${S.hand<price?' disabled':''}>${price.toLocaleString()}枚</button>`;
     return `<div class="srow"><span class="ic" style="background:${it.bg};color:${it.fg}">${it.icon}</span><span><span class="nm px">${it.name}</span> <span class="lv">${dots}</span><span class="ds">${it.desc(lv)}</span></span>${btn}</div>`;}).join('');
   shopRowsEl.querySelectorAll('[data-buy]').forEach(b=>b.addEventListener('click',()=>buyItem(b.dataset.buy)));
   const own=DECO_DEF.filter(d=>DECO[d.id]).length;   // 追加機能D：飾りの棚
   shopRowsEl.insertAdjacentHTML('beforeend',`<div class="nsec px dhead">飾り<span>${own} / ${DECO_DEF.length}</span></div><p class="shop-note">買うと盤面のまわりに飾られるよ。買ったものは押すたびに「飾る／しまう」を切りかえられるよ。</p><div class="dgrid">`+
-    DECO_DEF.map(d=>{const st=DECO[d.id];return `<button type="button" class="dtile${st?' own':''}${st===2?' off':''}" data-deco="${d.id}"${!st&&S.hand<d.price?' disabled':''}><canvas width="96" height="96"${DECO_IMG[d.id]?' class="pic"':''}></canvas><span class="dn">${d.name}</span><span class="dp">${st===1?'飾ってる':st===2?'しまってる':d.price.toLocaleString()+'枚'}</span></button>`;}).join('')+`</div>`);
+    DECO_DEF.map(d=>{const st=DECO[d.id];return `<button type="button" class="dtile${st?' own':''}${st===2?' off':''}" data-deco="${d.id}"${st?'':` data-price="${d.price}"`}${!st&&S.hand<d.price?' disabled':''}><canvas width="96" height="96"${DECO_IMG[d.id]?' class="pic"':''}></canvas><span class="dn">${d.name}</span><span class="dp">${st===1?'飾ってる':st===2?'しまってる':d.price.toLocaleString()+'枚'}</span></button>`;}).join('')+`</div>`);
   shopRowsEl.querySelectorAll('[data-deco]').forEach(b=>{const id=b.dataset.deco,c=b.querySelector('canvas').getContext('2d');
     c.setTransform(2,0,0,2,0,0);   // 棚の絵は96×96（48の座標で描いて2倍）
     if(DECO_IMG[id]){const im=DECO_PIC[id].s,put=()=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,96,96);c.imageSmoothingEnabled=true;const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;c.drawImage(im,Math.round((96-w)/2),Math.round((96-h)/2),w,h);};
@@ -1911,11 +1914,18 @@ function renderShop(){
     else if(id==='aurora'){const g=c.createLinearGradient(0,6,0,42);g.addColorStop(0,'#9ff0d8');g.addColorStop(.5,'#ff9ec2');g.addColorStop(1,'#8fc0ff');c.fillStyle=g;for(let i=0;i<8;i++)c.fillRect(i*6,14+Math.round(Math.sin(i*.9)*5),6,18);}
     else{const im=decoSprite(id),k=Math.max(1,Math.floor(48/Math.max(im.width,im.height)));c.imageSmoothingEnabled=false;c.drawImage(im,Math.floor((48-im.width*k)/2),Math.floor((48-im.height*k)/2),im.width*k,im.height*k);}
     b.addEventListener('click',()=>buyDeco(id));});
+  shopHandShown=Math.floor(S.hand);
+}
+let shopHandShown=null;
+function syncShopHand(){   // SHOP表示中のリアルタイム反映：手持ち（整数）が変わった時だけ、残高表示と価格つきボタンの買える／買えないを更新。行の再構築はしないのでスクロール位置もそのまま
+  const h=Math.floor(S.hand);if(h===shopHandShown)return;shopHandShown=h;
+  shopBalEl.textContent=h.toLocaleString();
+  shopRowsEl.querySelectorAll('[data-price]').forEach(b=>{const cant=h<+b.dataset.price;if(b.disabled!==cant)b.disabled=cant;});
 }
 function buyDeco(id){   // 追加機能D：買う、または飾る／しまうの切りかえ
   const d=DECO_DEF.find(e=>e.id===id);if(!d)return;
   if(DECO[id]){DECO[id]=DECO[id]===1?2:1;if(DECO[id]===1)decoFresh.push(id);}
-  else{if(S.hand<d.price)return;S.hand-=d.price;DECO[id]=1;decoFresh.push(id);sfx.kiran(1);}
+  else{if(S.hand<d.price)return;S.hand-=d.price;DECO[id]=1;decoFresh.push(id);sfx.kiran(1);handNow();}
   renderShop();
 }
 const noteEl=document.getElementById('note'),noteRowsEl=document.getElementById('noteRows'),noteMoonEl=document.getElementById('noteMoon'),noteImgEl=document.getElementById('noteImg');
