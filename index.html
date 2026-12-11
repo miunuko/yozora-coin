@@ -348,7 +348,7 @@ body.rm #noteBtn.new{animation:none}
 <button type="button" data-fx="rainbowCoin" data-d="虹色コイン：たまに上から落ちてくる虹色のコイン。手前に落ちると +100"><span class="ic" style="background:linear-gradient(135deg,#ff5f7a,#f6e04f,#6ee07a,#5fb8ff,#b07aff);color:#fff">☾</span><span><strong>虹色コイン</strong><small>手前に落ちると +100</small></span></button>
 <button type="button" data-fx="okaeriDemo" data-d="おかえり：閉じていた間のお留守番ボーナス（見本は1時間はなれていた時の +300）"><span class="ic" style="background:#fff3c8;color:#b07d1a">☾</span><span><strong>おかえり</strong><small>1時間はなれていた時の見本</small></span></button>
 <button type="button" data-fx="decoAll" data-d="飾りコレクション：24種類の飾りをぜんぶ出して見るよ（見本。買ったことにはならない。もう一度押すともどる）"><span class="ic" style="background:#2b2a66;color:#ff9ec2">✿</span><span><strong>飾りをぜんぶ見る</strong><small>見本。もう一度でもどる</small></span></button>
-<button type="button" data-fx="achDemo" data-d="実績：SHOPのレベルをぜんぶMAXにした時や、飾りをぜんぶ買った時のお祝い（見本。記録にはならない）。ごほうびのトロフィーは「飾りをぜんぶ見る」で見られるよ"><span class="ic" style="background:#f6c94f;color:#7a4f10">♛</span><span><strong>実績のお祝い</strong><small>見本</small></span></button>
+<button type="button" data-fx="achDemo" data-d="実績：SHOPのレベルをぜんぶMAXにした時や、飾りをぜんぶ買った時のお祝い（見本。記録にはならない）。ごほうびのトロフィーは「飾りをぜんぶ見る」で見られるよ"><span class="ic" style="background:#f6c94f;color:#7a4f10">♛</span><span><strong>実績のお祝い</strong><small>見本</small></span></button><button type="button" data-fx="allAch" data-d="全実績解除：星座図鑑の星13個を順番にともして（ふつうと同じく星ひとつ +200、星座完成 +2,000）、実績2つも達成にして、ごほうびのトロフィーを受け取るところまで進むよ。記録に残るので、元にもどすときは初期化してね"><span class="ic" style="background:#f6c94f;color:#7a4f10">★</span><span><strong>全実績解除</strong><small>記録に残る</small></span></button>
 <button type="button" data-fx="zukanDemo" data-d="星座図鑑：台の星座の星がひとつ光るよ。星座の星がぜんぶ光ると完成（見本。記録とは関係なくともる）"><span class="ic" style="background:#2b2a66;color:#f6c94f">★</span><span><strong>星をともす</strong><small>見本。押すたびにひとつ</small></span></button>
 <button type="button" data-fx="fullMoonDemo" data-d="満月の夜：月のまわりがふんわり光って、流れ星メダルが2倍出やすくなるよ（もう一度押すと今日の月にもどる）"><span class="ic" style="background:#2b2a66;color:#fff3c8">○</span><span><strong>満月の夜</strong><small>見本。もう一度で今日の月</small></span></button>
 <button type="button" data-fx="add100k" data-d="10万コイン取得：手持ちに100,000コインを足すよ（デバッグ用）"><span class="ic" style="background:#f6c94f;color:#7a4f10">＋</span><span><strong>10万コイン取得</strong><small>手持ちに100,000コイン</small></span></button>
@@ -934,7 +934,11 @@ const FX={
   },
   okaeriDemo(){welcomeBack(awayBonus(60*60*1000));},
   decoAll(){decoPreview=!decoPreview;},
-  achDemo(){achQ.push(1);if(!achBusy)runAch();},   // 見本用：実績をとった時のお祝い（記録にはならない）   // 見本用：飾りをぜんぶ出して見る（買ったことにはならない）
+  achDemo(){achQ.push(1);if(!achBusy)runAch();},
+  allAch(){   // デバッグ（みう 2026-12-11）：全実績解除。星は台の上で順番にともり、そのあと実績のお祝いとごほうびのトロフィー
+    ZUKAN.forEach((z,ci)=>z.stars.forEach((_,si)=>{if(!LIT[ci][si]){LIT[ci][si]=true;zkQ.push([ci,si]);}}));if(zkQ.length&&!zkBusy)runZukan();
+    const t=Date.now();if(!REC.shopMaxAt){REC.shopMaxAt=t;achQ.push(1);}if(!REC.decoAllAt){REC.decoAllAt=t;achQ.push(1);}
+    checkAch();if(typeof saveGame==='function')saveGame();},   // 見本用：実績をとった時のお祝い（記録にはならない）   // 見本用：飾りをぜんぶ出して見る（買ったことにはならない）
   zukanDemo(){for(let ci=0;ci<LIT.length;ci++){const si=LIT[ci].indexOf(false);if(si>=0){LIT[ci][si]=true;zkQ.push([ci,si]);if(!zkBusy)runZukan();return;}}},   // 見本用：まだ光っていない星をひとつともす（同じ星座を続けて押すと完成が見られる）
   fullMoonDemo(){moonForce=moonForce===null?.5:null;drawBg();},   // 見本用：満月の夜の見え方（もう一度押すと今日の月にもどる）   // 見本用：1時間はなれていた時のおかえり   // デバッグ：手持ちに10万コイン（ver.2調整11 2026-12-10 みう希望）   // 6つ全部そろい：7が6つでジャックポット
   async reelSpin(){
