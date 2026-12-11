@@ -1716,10 +1716,12 @@ S.falls.length=0;S.hand=S.shown=3000;
 for(let i=0;i<S.stars;i++)pipEls[i].classList.add('on');
 idleReels();
 let FRAME_K=1;   // 電池対策1：今の1コマが60コマ換算で何コマ分か（確率で出すきらめきの回数をそろえる）
+let frameP=null,FRAME_ACC=0;
 let last=performance.now(),dropT=0,upT=0,shownTxt='',zkCheckT=2;
 function frame(now){
-  const fx60=S.spinning||S.fever||S.pushing||S.rays||S.streak||tweens.some(t=>!t.coin)||zkFx||zkDone;   // 電池対策1（2026-12-11 みう選択）：スロット・流れ星タイム・せり出し・光の筋・星座の演出の間だけ60コマ
-  if(!fx60&&now-last<1000/30-6){requestAnimationFrame(frame);return;}   // ふだんは約30コマ（2026-12-11 みう選択で30→20→10コマ、同日みう指示でコインも置き物も30コマに。落ちるコインの動きは演出に数えない）
+  const fx60=S.spinning||S.fever||S.rays||S.streak||zkFx||zkDone||(!S.pushing&&tweens.some(t=>!t.coin));   // 電池対策1（2026-12-11 みう選択）：スロット・流れ星タイム・光の筋・星座の演出の間だけ60コマ（せり出しは同日みう指示で40コマ側に）
+  {const rd=now-(frameP??now);frameP=now;   // ふだん（せり出し中も）は約40コマ（2026-12-11 みう選択で30→20→10コマ→同日みう指示で30→40コマ。落ちるコインの動きは演出に数えない）
+   if(!fx60){FRAME_ACC+=rd;if(FRAME_ACC<1000/40-4){requestAnimationFrame(frame);return;}FRAME_ACC=Math.max(0,Math.min(FRAME_ACC-1000/40,1000/40));}else FRAME_ACC=0;}   // 60Hzの画面では1コマ・2コマおきを交互にして平均40コマ
   const dt=Math.min(.13,(now-last)/1000);last=now;FRAME_K=dt*60;   // 10コマ（1コマ約0.1秒）でも時間が遅れないよう上限を0.13秒に
   if(shopOpen){requestAnimationFrame(frame);return;}   // SHOP を開いている間はポーズ（物理・自動投入・トゥイーンを止め、盤面は最後のフレームのまま）
   for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],t=Math.min(1,(now-w.t0)/w.ms);w.fn(t);if(t>=1){tweens.splice(i,1);w.res();}}
