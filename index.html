@@ -1455,7 +1455,9 @@ async function runZukan(){   // 星をひとつずつ順番にともす（ほか
     for(let k=0;k<(rm?2:6);k++)glint(X,Y,k%2?'#fff3c8':'#f6c94f',rm?1:3,70);
     gainCoins(ZK_STAR);
     if(noteBtnEl)noteBtnEl.classList.add('new');
-    await wait(rm?500:1000);
+    {const nm=ZUKAN[ci].stars[si][0].replace(/（[^）]*）/g,'');   // 2026-12-12 みう希望「だしてみて！」：台の星はコインで隠れて見えないので、まん中に実績の名前と +200 を出す（ふだん文字は出さないが、これだけは名前も出す）
+     const p=showPop('+'+ZK_STAR.toLocaleString(),nm,true);popL.textContent=nm;await p;
+     await wait(rm?800:1500);await hidePop();}
     if(SHOWN[ci].every(Boolean)){   // 星座の完成：線が金色にたどられて、きらきら
       zkDone={ci,t0:S.time};
       [784,988,1175,1568,2093].forEach((f,i)=>tone(f,.55,.08,'triangle',i*.14));sfx.moon();
