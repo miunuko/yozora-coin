@@ -58,7 +58,8 @@ header p{margin:4px 0 0;color:var(--sub);font-size:14px}
 .pop{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;white-space:nowrap}
 .pop b{display:block;font-size:12cqw;line-height:1.05;font-weight:400;color:var(--gold);text-shadow:0 .8cqw 0 #7a4f10,0 0 5cqw rgba(246,201,79,.55)}
 .pop span{font-size:4cqw;text-shadow:0 .5cqw 0 #16164a}
-.pop.big span{display:block;margin-top:1.2cqw;font-size:7cqw;color:#fff3c8;text-shadow:0 .7cqw 0 #16164a,0 0 3cqw rgba(246,201,79,.45)}   /* 星座図鑑の星の実績名（2026-12-12 みう希望「おかえりの文字を大きくして」）。いちばん長い名前でも横にはみ出さない大きさ */
+.zkpop{top:37%}
+.zkpop span{display:block;margin-top:1.2cqw;font-size:7cqw;color:#fff3c8;text-shadow:0 .7cqw 0 #16164a,0 0 3cqw rgba(246,201,79,.45)}   /* 星座図鑑の実績（2026-12-12 みう希望）：スロットやせり出しの数字（まん中の .pop）とは別の場所・別の札なので、待たずにすぐ出せる。名前は大きめ（「おかえりの文字を大きくして」）、いちばん長い名前でも横にはみ出さない */
 .side{display:grid;gap:10px;align-content:start}
 .fx{display:grid;gap:8px}
 /* ゲーム画面の下のコントロール（本実装 main-v2 仕上げ 2026-12-10 みう仕様）：音／自動のアイコントグル、+300ボタン、説明・当たり一覧、※デバッグリンク */
@@ -252,6 +253,7 @@ body.rm #noteBtn.new{animation:none}
 <div class="rban px" id="rban" aria-live="polite"></div>
 <div class="flare" id="flare"></div>
 <div class="pop px" id="pop"><b id="popn"></b><span id="popl"></span></div>
+<div class="pop zkpop px" id="zkpop" aria-live="polite"><b id="zkpopn"></b><span id="zkpopl"></span></div>
 <canvas id="cv2" class="front" width="360" height="540" aria-hidden="true"></canvas>
 <div class="bank px" id="bank"><button type="button" id="bankBtn" aria-label="貯金を開く" aria-expanded="false"><img class="bk-ic" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACoUlEQVR42u3dsWoUQRwH4DuxiBBSmSKdiI0YIqY3XOcL2PkEYiNYW1kLaQJ5gJS+gFaH6SMJkTRiG9BU4SB2Z2OzK+xymZ3dnZnv644cd5vkl/n/bie3N5kAAAAAAAAAALmZlvYNv5mtL8d8fAfzRa+/kzv+BsomAAJAye6WNvPfv90Z+RGfLfvsBFYAIwABQAcoZeZvbG1Wbt97+rH5AX8dNX755vJbp8f/f0eJ2wmsAEYAAoAOUKqb03fVTrD1rNeZbwVAABAAdIA45l9/Vm7P9prvf335ZdDjvfp9vdL9l39+VM4TTNceTa0ACAACgA7Q3gm2H9+P+nxPXrys3P7++VPj/c8vrlaa+aGdwApgBCAA6AC5mu09bOwAbTM31PnFYdDxHp+cTZpmuvMAGAEIAEN1gNAZ1Pfr/vqMHZtV9wJCf95WACMAAUAHuO3MT70TpLYXYAVAABAAhuoAXZ+Lji23vQArAAKAADBUB2jrBGOT+16AFQABQAAYqgO0GfravMcni8bX1a9fPYj6/PYCMAIQAErpAKldm/fDfrUTPN9d7/Tx7QVgBCAA5NoBcrs2b70T9N1h7AUgAAgAqZ4HaJPatXlDZ7K9AIwABIBSOkBu1+YNncn2AjACEABKPQ+Q+vvx+34fgb0ABAABINUOkNv78e0FYAQgAOgAt3vdn/r78e0FYAQgAOgA3XQCewFhncQKgAAgAIy1A9gLiNtJrAAIAALAWDuAvYCwTlK/ruHBfDG1AiAACAApdIC2TpDaXkB9JscWe+ZbARAABIBYHSC3vYC+Z7IVAAFAAEi1A/icPisAAoAAUGYHaOsEqe0FWAEQAASATHV+nrv+GUJdfw5f1/r+HzwrAAKAAJBrB2jrBGNT2sy3AiAACAD//AWVo0wBvTs/ZgAAAABJRU5ErkJggg=="><b id="bankN">0</b></button>
 <div class="bank-pop" id="bankPop" hidden>
@@ -794,6 +796,13 @@ function showPop(main,label,bouncy){
     const s=bouncy?backOut(t):.9+.1*easeOut(t);popEl.style.transform=`translate(-50%,-50%) scale(${s})`;});
 }
 const hidePop=()=>tw(250,t=>{popEl.style.opacity=1-t;});
+const zkPopEl=document.getElementById('zkpop'),zkPopN=document.getElementById('zkpopn'),zkPopL=document.getElementById('zkpopl');
+function showZkPop(main,label){   // 実績の札（星座図鑑）：まん中の札より少し上に出す。ほかの演出と重なっても待たない
+  zkPopN.textContent=main;zkPopL.textContent=label;
+  if(reduced())return tw(200,t=>{zkPopEl.style.opacity=t;zkPopEl.style.transform='translate(-50%,-50%)';});
+  return tw(450,t=>{zkPopEl.style.opacity=Math.min(1,t*3);zkPopEl.style.transform=`translate(-50%,-50%) scale(${backOut(t)})`;});
+}
+const hideZkPop=()=>tw(250,t=>{zkPopEl.style.opacity=1-t;});
 function towerSpot(){                // ほかのタワーと重ならない場所をさがす（台の左右いっぱい）
   for(let k=0;k<80;k++){const x=rnd(50*K,310*K),y=rnd(200*K,350*K);if(S.towers.every(t=>Math.hypot(t.x-x,t.y-y)>TR*2+4))return [x,y];}
   return null;
@@ -1446,10 +1455,9 @@ async function runAch(){achBusy=true;
 const LIT=ZUKAN.map(z=>z.stars.map(()=>false)),SHOWN=LIT.map(l=>l.slice());   // LIT＝達成したか、SHOWN＝台の上でもう光らせたか（順番にともすため）
 const zkQ=[];let zkBusy=false,zkFx=null,zkDone=null;
 function checkZukan(){ZUKAN.forEach((z,ci)=>z.stars.forEach(([,f],si)=>{if(!LIT[ci][si]&&f()){LIT[ci][si]=true;zkQ.push([ci,si]);}}));if(zkQ.length&&!zkBusy)runZukan();}
-async function runZukan(){   // 星をひとつずつ順番にともす（ほかの演出が終わってから）
+async function runZukan(){   // 星をひとつずつ順番にともす。2026-12-12 みう「実績解除した時の文字表示でるのすごく遅い」：スロット・せり出し・流れ星タイムの終わりを待たず、とれたらすぐ出す（札は別の場所なので重ならない）
   zkBusy=true;
   try{while(zkQ.length){
-    while(S.spinning||S.pushing||S.fever||welcoming)await wait(300);
     const [ci,si]=zkQ.shift(),rm=reduced(),[X,Y]=P(...CONS[ci][si]);
     SHOWN[ci][si]=true;drawBg();zkFx={ci,si,t0:S.time};
     sfx.kiran(2);tone(1568,.4,.07,'sine');tone(2093,.5,.06,'sine',.1);
@@ -1457,15 +1465,15 @@ async function runZukan(){   // 星をひとつずつ順番にともす（ほか
     gainCoins(ZK_STAR);
     if(noteBtnEl)noteBtnEl.classList.add('new');
     {const nm=ZUKAN[ci].stars[si][0].replace(/（[^）]*）/g,'');   // 2026-12-12 みう希望「だしてみて！」：台の星はコインで隠れて見えないので、まん中に実績の名前と +200 を出す（ふだん文字は出さないが、これだけは名前も出す）
-     popEl.classList.add('big');const p=showPop('+'+ZK_STAR.toLocaleString(),nm,true);popL.textContent=nm;await p;
-     await wait(rm?800:1500);await hidePop();popEl.classList.remove('big');}
+     await showZkPop('+'+ZK_STAR.toLocaleString(),nm);
+     await wait(rm?800:1500);await hideZkPop();}
     if(SHOWN[ci].every(Boolean)){   // 星座の完成：線が金色にたどられて、きらきら
       zkDone={ci,t0:S.time};
       [784,988,1175,1568,2093].forEach((f,i)=>tone(f,.55,.08,'triangle',i*.14));sfx.moon();
       await wait(rm?300:1400);
       flash('#fff3c8',.22,600);confetti(rm?12:44,1);
-      await showPop('+'+ZK_DONE.toLocaleString(),'星座完成',true);gainCoins(ZK_DONE);
-      await wait(rm?900:1700);hidePop();
+      await showZkPop('+'+ZK_DONE.toLocaleString(),ZUKAN[ci].name+' 完成');gainCoins(ZK_DONE);
+      await wait(rm?900:1700);await hideZkPop();
     }
     await wait(300);
   }}finally{zkBusy=false;}
