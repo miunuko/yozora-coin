@@ -1774,9 +1774,9 @@ function draw(now){
   items.sort((a,b)=>a.y-b.y);
   for(const it of items){
     if(it.t){drawTower(it.t);continue;}
-    const c=it.c;{const [X,Y,s]=P(c.x,c.y);coin(X,Y,s,c.kind,c.a,(c.lift+(c.h||0))*s,tm);}
+    const c=it.c;{const [X,Y,s]=P(c.gx??c.x,c.gy??c.y);coin(X,Y,s,c.kind,c.a,(c.lift+(c.h||0))*s,tm);}
     let r=c.stackRider,k=1;   // 積み重なり実験（main-v2）：ライダーは下のコインの直後に、少し上（奥側）へずらして描く（見た目は従来どおり）。ライダーだけ別枠で最後に描くと、タワーより奥で重なったコインまでタワーの手前に出てしまう（みう報告のバグ）ため、この形に統一した
-    while(r){const [X,Y,s]=P(r.x,r.y);coin(X,Y,s,r.kind,r.a,(r.lift+(r.h||0)+R*.45*k)*s,tm);r=r.stackRider;k++;}   // ver.2調整：3段まで、上の段ほど高く
+    while(r){const [X,Y,s]=P(r.gx??r.x,r.gy??r.y);coin(X,Y,s,r.kind,r.a,(r.lift+(r.h||0)+R*.45*k)*s,tm);r=r.stackRider;k++;}   // ver.2調整：3段まで、上の段ほど高く
   }
   if(S.rays){const r=S.rays,p=Math.min(1,(now-r.t0)/r.ms),a=Math.sin(p*Math.PI)*(r.lv>=6?.55:.38),N=r.lv>=7?16:12;   // 光の筋：リールの後ろからぐるっと
     ctx.save();ctx.translate(r.x,r.y);ctx.rotate(p*(r.lv>=7?2.2:1.2));
@@ -1814,6 +1814,13 @@ idleReels();
 let FRAME_K=1;   // 電池対策1：今の1コマが60コマ換算で何コマ分か（確率で出すきらめきの回数をそろえる）
 let frameP=null,FRAME_ACC=0;
 let last=performance.now(),dropT=0,upT=0,shownTxt='',zkCheckT=2;
+function visFollow(){   // 2026-12-12 みう「もうすこし滑らかに」：盤面のコインを描く位置（gx,gy）。ふつうの動き（1/60秒に2.5以内）はそのまま重ね、当たり判定で一気に押し出された分だけ数コマかけて追いつく（見た目だけ。物理と回収は変えない）
+  const lim=2.5*FRAME_K,f=1-Math.pow(.7,FRAME_K);
+  for(const c of S.coins){if(c.gx===undefined){c.gx=c.x;c.gy=c.y;continue;}
+    const dx=c.x-c.gx,dy=c.y-c.gy,d=Math.hypot(dx,dy);
+    if(d<=lim||d>R*4){c.gx=c.x;c.gy=c.y;continue;}   // ふつうの動きと、ワープ（置き直し）はすぐ合わせる
+    const m=Math.max(lim,d*f)/d;c.gx+=dx*m;c.gy+=dy*m;}
+}
 function frame(now){
   const fx60=FPS60||S.rays||S.streak||zkFx||zkDone||(!S.pushing&&tweens.some(t=>!t.coin));   // 電池対策1（2026-12-12）：スロット・流れ星タイム中も盤面Canvasはふだんの30コマ（リールはDOM/CSSで独立）。光の筋・流星の横切り・星座などCanvas演出の間だけ60コマ
   {const rd=now-(frameP??now);frameP=now;   // ふだん（せり出し中も）は約30コマ（2026-12-11 みう選択で30→20→10コマ→同日みう指示で30→40コマ→2026-12-12 みう指示「もう一回30コマに」で30コマ。落ちるコインの動きは演出に数えない）
@@ -1822,7 +1829,7 @@ function frame(now){
   // 2026-12-12 みう指示：SHOP／記録ノート（実績）表示中もポーズしない。物理・プッシャー・自動投入・スロット（トゥイーン）はそのまま進む。盤面タップだけ shopOpen で無効
   for(let i=tweens.length-1;i>=0;i--){const w=tweens[i],t=Math.min(1,(now-w.t0)/w.ms);w.fn(t);if(t>=1){tweens.splice(i,1);w.res();}}
   dropT+=dt;if(dropT>autoSec()&&!S.pushing){dropT=0;if(S.auto){const n=Math.min(multiCount(),Math.floor(S.hand/autoCost()));if(n>0){S.hand-=autoCost()*n;const sd=Math.random()<.5?0:1;launchSpread(sd,n);}}}   // 自動：1枚あたり手持ちをランク別の消費（10〜1枚）使って、選ばれた側に同時投入の枚数ぶん（最大4枚）を位置バラけでほぼ同時に落とす。同時投入は自動だけ（手動タップは常に1枚。2026-12-10 みう明言）。消費は「1枚あたり×同時枚数」、手持ちが足りない時は足りる分だけ落とし、0なら落とさない
-  {const n=Math.max(1,Math.round(dt*60));for(let k=0;k<n;k++)update(dt/n,now);}draw(now);   // 物理は今までどおり約1/60秒きざみで進める（10コマの時は6回）
+  {const n=Math.max(1,Math.round(dt*60));for(let k=0;k<n;k++)update(dt/n,now);}visFollow();draw(now);   // 物理は今までどおり約1/60秒きざみで進める（10コマの時は6回）
   const diff=S.hand-S.shown;S.shown+=diff*Math.min(1,dt*6);if(Math.abs(S.hand-S.shown)<.5)S.shown=S.hand;
   updDigits();
   if(!shopEl.hidden)syncShopHand();   // SHOP表示中に盤面で手持ちが増減したら、手持ち表示と買える／買えないをその場で合わせる（値が変わった時だけDOMを触る）
