@@ -59,6 +59,7 @@ header p{margin:4px 0 0;color:var(--sub);font-size:14px}
 .pop b{display:block;font-size:12cqw;line-height:1.05;font-weight:400;color:var(--gold);text-shadow:0 .8cqw 0 #7a4f10,0 0 5cqw rgba(246,201,79,.55)}
 .pop span{font-size:4cqw;text-shadow:0 .5cqw 0 #16164a}
 .zkpop{top:37%}
+.zkpop canvas{position:static;inset:auto;display:none;width:20cqw;height:20cqw;margin:0 auto 1cqw;image-rendering:pixelated}.zkpop canvas.pic{image-rendering:auto}.zkpop.deco canvas{display:block}.zkpop.deco b{font-size:7cqw}   /* 2026-12-12 みう「解放したときの演出がない」：置き物が開いたら、実績と同じ札に絵と名前を出す */
 .zkpop span{display:block;margin-top:1.2cqw;font-size:7cqw;color:#fff3c8;text-shadow:0 .7cqw 0 #16164a,0 0 3cqw rgba(246,201,79,.45)}   /* 星座図鑑の実績（2026-12-12 みう希望）：スロットやせり出しの数字（まん中の .pop）とは別の場所・別の札なので、待たずにすぐ出せる。名前は大きめ（「おかえりの文字を大きくして」）、いちばん長い名前でも横にはみ出さない */
 .side{display:grid;gap:10px;align-content:start}
 .fx{display:grid;gap:8px}
@@ -253,7 +254,7 @@ body.rm #noteBtn.new{animation:none}
 <div class="rban px" id="rban" aria-live="polite"></div>
 <div class="flare" id="flare"></div>
 <div class="pop px" id="pop"><b id="popn"></b><span id="popl"></span></div>
-<div class="pop zkpop px" id="zkpop" aria-live="polite"><b id="zkpopn"></b><span id="zkpopl"></span></div>
+<div class="pop zkpop px" id="zkpop" aria-live="polite"><canvas id="zkpopc" width="96" height="96"></canvas><b id="zkpopn"></b><span id="zkpopl"></span></div>
 <canvas id="cv2" class="front" width="360" height="540" aria-hidden="true"></canvas>
 <div class="bank px" id="bank"><button type="button" id="bankBtn" aria-label="貯金を開く" aria-expanded="false"><img class="bk-ic" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACoUlEQVR42u3dsWoUQRwH4DuxiBBSmSKdiI0YIqY3XOcL2PkEYiNYW1kLaQJ5gJS+gFaH6SMJkTRiG9BU4SB2Z2OzK+xymZ3dnZnv644cd5vkl/n/bie3N5kAAAAAAAAAALmZlvYNv5mtL8d8fAfzRa+/kzv+BsomAAJAye6WNvPfv90Z+RGfLfvsBFYAIwABQAcoZeZvbG1Wbt97+rH5AX8dNX755vJbp8f/f0eJ2wmsAEYAAoAOUKqb03fVTrD1rNeZbwVAABAAdIA45l9/Vm7P9prvf335ZdDjvfp9vdL9l39+VM4TTNceTa0ACAACgA7Q3gm2H9+P+nxPXrys3P7++VPj/c8vrlaa+aGdwApgBCAA6AC5mu09bOwAbTM31PnFYdDxHp+cTZpmuvMAGAEIAEN1gNAZ1Pfr/vqMHZtV9wJCf95WACMAAUAHuO3MT70TpLYXYAVAABAAhuoAXZ+Lji23vQArAAKAADBUB2jrBGOT+16AFQABQAAYqgO0GfravMcni8bX1a9fPYj6/PYCMAIQAErpAKldm/fDfrUTPN9d7/Tx7QVgBCAA5NoBcrs2b70T9N1h7AUgAAgAqZ4HaJPatXlDZ7K9AIwABIBSOkBu1+YNncn2AjACEABKPQ+Q+vvx+34fgb0ABAABINUOkNv78e0FYAQgAOgAt3vdn/r78e0FYAQgAOgA3XQCewFhncQKgAAgAIy1A9gLiNtJrAAIAALAWDuAvYCwTlK/ruHBfDG1AiAACAApdIC2TpDaXkB9JscWe+ZbARAABIBYHSC3vYC+Z7IVAAFAAEi1A/icPisAAoAAUGYHaOsEqe0FWAEQAASATHV+nrv+GUJdfw5f1/r+HzwrAAKAAJBrB2jrBGNT2sy3AiAACAD//AWVo0wBvTs/ZgAAAABJRU5ErkJggg=="><b id="bankN">0</b></button>
 <div class="bank-pop" id="bankPop" hidden>
@@ -796,7 +797,7 @@ function showPop(main,label,bouncy){
     const s=bouncy?backOut(t):.9+.1*easeOut(t);popEl.style.transform=`translate(-50%,-50%) scale(${s})`;});
 }
 const hidePop=()=>tw(250,t=>{popEl.style.opacity=1-t;});
-const zkPopEl=document.getElementById('zkpop'),zkPopN=document.getElementById('zkpopn'),zkPopL=document.getElementById('zkpopl');
+const zkPopC=document.getElementById('zkpopc').getContext('2d'),zkPopEl=document.getElementById('zkpop'),zkPopN=document.getElementById('zkpopn'),zkPopL=document.getElementById('zkpopl');
 function showZkPop(main,label){   // 実績の札（星座図鑑）：まん中の札より少し上に出す。ほかの演出と重なっても待たない
   zkPopN.textContent=main;zkPopL.textContent=label;
   if(reduced())return tw(200,t=>{zkPopEl.style.opacity=t;zkPopEl.style.transform='translate(-50%,-50%)';});
@@ -1458,7 +1459,11 @@ function checkZukan(){ZUKAN.forEach((z,ci)=>z.stars.forEach(([,f],si)=>{if(!LIT[
 async function runZukan(){   // 星をひとつずつ順番にともす。2026-12-12 みう「実績解除した時の文字表示でるのすごく遅い」：スロット・せり出し・流れ星タイムの終わりを待たず、とれたらすぐ出す（札は別の場所なので重ならない）
   zkBusy=true;
   try{while(zkQ.length){
-    const [ci,si]=zkQ.shift(),rm=reduced(),[X,Y]=P(...CONS[ci][si]);
+    const q=zkQ.shift(),rm=reduced();
+    if(q[0]==='deco'){const d=DECO_DEF.find(e=>e.id===q[1]);if(!d)continue;
+      drawDecoThumb(zkPopC,d.id);zkPopEl.classList.add('deco');tone(1319,.35,.06,'sine');tone(1760,.45,.06,'sine',.12);
+      await showZkPop('NEW',d.name);await wait(rm?900:1800);await hideZkPop();zkPopEl.classList.remove('deco');await wait(300);continue;}
+    const [ci,si]=q,[X,Y]=P(...CONS[ci][si]);
     SHOWN[ci][si]=true;drawBg();zkFx={ci,si,t0:S.time};
     sfx.kiran(2);tone(1568,.4,.07,'sine');tone(2093,.5,.06,'sine',.1);
     for(let k=0;k<(rm?2:6);k++)glint(X,Y,k%2?'#fff3c8':'#f6c94f',rm?1:3,70);
@@ -1529,7 +1534,7 @@ const DECO_PIC={};for(const id in DECO_IMG){for(const k of ['b','b2','s']){if(!D
 const picOk=im=>im&&im.complete!==false&&(im.naturalWidth||im.width);
 const DECO={};   // id → 1＝飾っている, 2＝開放したけどしまっている（セーブに入る）
 const decoGoal=d=>d.goal;   // 開放の目標（2026-12-12 みう決定：累計10万の金のトロフィーをゴールに、約2時間で全部そろう並びへ再調整。間隔は1,000→8,000へ少しずつ広げるだけ）。price は旧購入価格のまま残す：旧セーブ移行で「買った分」を数えるのに使うので、目標とは分けてある
-let decoPreview=false;const decoFresh=[];   // decoPreview＝デバッグの「飾りをぜんぶ見る」
+let decoPreview=false;const decoFresh=[],decoNew=new Set();   // decoNew＝新しく開いた置き物（お知らせの札を出す）   // decoPreview＝デバッグの「飾りをぜんぶ見る」
 const decoCache={};
 function decoSprite(id){   // ドット絵を小さなキャンバスに1回だけ描いておく
   if(decoCache[id])return decoCache[id];const [w,h,px]=DECO_SPR[id],cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');
@@ -1592,15 +1597,24 @@ function drawReward(tm){   // ごほうびのトロフィー（もっとキラ�
     for(let k=1;k<=L;k++){ctx.fillRect(x-k,y,1,1);ctx.fillRect(x+k,y,1,1);ctx.fillRect(x,y-k,1,1);ctx.fillRect(x,y+k,1,1);}ctx.fillStyle='#fffbe6';ctx.fillRect(x,y,1,1);});
   ctx.restore();
 }
+function drawDecoThumb(c,id){   // 棚とお知らせの札で使う置き物の絵（96×96）
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,96,96);c.canvas.classList.toggle('pic',!!DECO_IMG[id]);
+  c.setTransform(2,0,0,2,0,0);   // 棚の絵は96×96（48の座標で描いて2倍）
+    if(DECO_IMG[id]){const im=DECO_PIC[id].s,put=()=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,96,96);c.imageSmoothingEnabled=true;const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;c.drawImage(im,Math.round((96-w)/2),Math.round((96-h)/2),w,h);};
+      if(picOk(im))put();else im.onload=put;}   // まだ読みこみ中なら、読みこめたら描く
+    else if(id==='aurora'){const g=c.createLinearGradient(0,6,0,42);g.addColorStop(0,'#9ff0d8');g.addColorStop(.5,'#ff9ec2');g.addColorStop(1,'#8fc0ff');c.fillStyle=g;for(let i=0;i<8;i++)c.fillRect(i*6,14+Math.round(Math.sin(i*.9)*5),6,18);}
+    else{const im=decoSprite(id),k=Math.max(1,Math.floor(48/Math.max(im.width,im.height)));c.imageSmoothingEnabled=false;c.drawImage(im,Math.floor((48-im.width*k)/2),Math.floor((48-im.height*k)/2),im.width*k,im.height*k);}
+}
 function decoSparkle(){   // 新しい飾りが盤面に出るときのきらきら（開放の瞬間、SHOP表示中なら閉じた時）
   if(!decoFresh.length)return;sfx.kiran(2);
+  for(const id of decoFresh){if(decoNew.delete(id))zkQ.push(['deco',id]);}if(zkQ.length&&!zkBusy)runZukan();   // 開いたばかりの置き物は、実績と同じ札で絵と名前を順番に出す
   for(const id of decoFresh.splice(0)){const d=DECO_DEF.find(e=>e.id===id);if(!d||DECO[id]!==1)continue;
     const N=DECO_IMG[id],[w,h]=DECO_SPR[id]||[360,120],cx=d.id==='aurora'?180:N?N.x+N.w/2:d.x+w*d.sc/2,cy=d.id==='aurora'?60:N?N.y+N.h/2:d.y+h*d.sc/2;
     for(let k=0;k<(reduced()?2:6);k++)glint(cx,cy,k%2?'#fff3c8':'#f6c94f',reduced()?1:3,60);}
 }
 function checkDeco(){   // 累計が目標に届いた飾りを自動で開放（複数同時でもまとめて。手持ちは減らさない。すでに持っているものは累計が目標未満でも取り上げない）
   const fresh=DECO_DEF.filter(d=>!DECO[d.id]&&REC.total>=decoGoal(d));if(!fresh.length)return;
-  for(const d of fresh){DECO[d.id]=1;decoFresh.push(d.id);}
+  for(const d of fresh){DECO[d.id]=1;decoFresh.push(d.id);decoNew.add(d.id);}
   if(noteBtnEl)noteBtnEl.classList.add('new');
   if(!shopEl.hidden)renderShop();else if(!shopOpen)decoSparkle();   // SHOP表示中は棚をその場で更新。パネル表示中のきらきらは閉じた時に（decoFresh に残す）
 }
@@ -1870,7 +1884,7 @@ function resetGame(){
   S.towers.length=0;{const t=makeTower(180*K,290*K,false);t.n=TOWER_N;S.towers.push(t);}   // タワーは初期の1本だけ
   S.falls.length=0;S.sparks.length=0;
   for(const k in REC)REC[k]=0;if(noteOpen)setNote(false);   // 追加機能B：初期化で記録ノートも白紙に
-  for(const k in DECO)delete DECO[k];decoFresh.length=0;decoPreview=false;   // 追加機能D：飾りも片づける
+  for(const k in DECO)delete DECO[k];decoFresh.length=0;decoNew.clear();decoPreview=false;   // 追加機能D：飾りも片づける
   LIT.forEach(l=>l.fill(false));SHOWN.forEach(l=>l.fill(false));zkQ.length=0;zkFx=zkDone=null;drawBg();   // 追加機能C：星座もまっくらに
   reelsEl.classList.remove('fever','rch','rch2','rch3','rch4','rch5','rch6');cells.forEach(c=>c.classList.remove('hit','lock','wait','reach','hot','miss','fade'));hidePop();hideBanner();
   idleReels();
@@ -1941,11 +1955,7 @@ function renderShop(){
   shopRowsEl.insertAdjacentHTML('beforeend',`<div class="nsec px dhead">飾り<span>${own} / ${DECO_DEF.length}</span></div><p class="shop-note">累計で稼いだコイン <b id="decoTotal">${Math.floor(REC.total).toLocaleString()}</b> 枚。目標に届くと自動で開放されて盤面のまわりに飾られるよ（手持ちは減らないよ）。開放したものは押すたびに「飾る／しまう」を切りかえられるよ。</p><div class="dgrid">`+
     DECO_DEF.map(d=>{const st=DECO[d.id],g=decoGoal(d);return `<button type="button" class="dtile${st?' own':''}${st===2?' off':''}" data-deco="${d.id}"${st?'':` data-goal="${g}" disabled`}><canvas width="96" height="96"${DECO_IMG[d.id]?' class="pic"':''}></canvas><span class="dn">${d.name}</span><span class="dp">累計 ${g.toLocaleString()}枚</span><span class="dp dr">${st===1?'飾ってる':st===2?'しまってる':'あと '+Math.max(0,g-Math.floor(REC.total)).toLocaleString()+'枚'}</span></button>`;}).join('')+`</div>`);
   shopRowsEl.querySelectorAll('[data-deco]').forEach(b=>{const id=b.dataset.deco,c=b.querySelector('canvas').getContext('2d');
-    c.setTransform(2,0,0,2,0,0);   // 棚の絵は96×96（48の座標で描いて2倍）
-    if(DECO_IMG[id]){const im=DECO_PIC[id].s,put=()=>{c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,96,96);c.imageSmoothingEnabled=true;const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;c.drawImage(im,Math.round((96-w)/2),Math.round((96-h)/2),w,h);};
-      if(picOk(im))put();else im.onload=put;}   // まだ読みこみ中なら、読みこめたら描く
-    else if(id==='aurora'){const g=c.createLinearGradient(0,6,0,42);g.addColorStop(0,'#9ff0d8');g.addColorStop(.5,'#ff9ec2');g.addColorStop(1,'#8fc0ff');c.fillStyle=g;for(let i=0;i<8;i++)c.fillRect(i*6,14+Math.round(Math.sin(i*.9)*5),6,18);}
-    else{const im=decoSprite(id),k=Math.max(1,Math.floor(48/Math.max(im.width,im.height)));c.imageSmoothingEnabled=false;c.drawImage(im,Math.floor((48-im.width*k)/2),Math.floor((48-im.height*k)/2),im.width*k,im.height*k);}
+    drawDecoThumb(c,id);
     b.addEventListener('click',()=>toggleDeco(id));});
   shopHandShown=Math.floor(S.hand);shopTotalShown=Math.floor(REC.total);
 }
