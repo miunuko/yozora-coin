@@ -974,7 +974,7 @@ const FX={
   demo4(){FX.demoSpin(['2','2','2','2','9','★']);},
   demo5(){FX.demoSpin(['3','3','3','3','3','8']);},
   demo6(){FX.demoSpin(['7','7','7','7','7','7']);},
-  add100k(){S.hand+=100000;},
+  add100k(){gainCoins(100000);},   // 2026-12-12 みう「累計にも入れる」：飾りの開放やお知らせを試せるように、デバッグの+10万も累計に入れる
   rainbowCoin(x){   // 追加機能A：虹色コインが上から落ちてくる（出現時に「きらん✨」と虹色のきらきら）
     sfx.sparkle();const c=dropCoin('rainbow',x);
     for(let i=0;i<6;i++)setTimeout(()=>glintAt(c,RBW[i],3,50),i*140);
