@@ -69,6 +69,7 @@ header p{margin:4px 0 0;color:var(--sub);font-size:14px}
 .tgl svg{display:block}
 .tgl.off{border-color:var(--line);color:#8a88bd;filter:grayscale(1);opacity:.55}
 .tgl.off::after{content:"";position:absolute;left:5%;top:50%;width:90%;height:3px;margin-top:-1.5px;background:#ff8fa8;border-radius:2px;transform:rotate(-38deg)}
+.tgl.fps{display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1;border-color:#8fe3bd;color:#8fe3bd}.tgl.fps.on60{border-color:var(--gold);color:var(--gold)}.tgl.fps .n{font-size:21px}.tgl.fps .s{font-size:10px;margin-top:4px;white-space:nowrap}.ctl{flex-wrap:wrap}
 .tgl:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .bonus{flex:0 0 auto;width:112px;height:56px;font-size:15px;line-height:1.3;white-space:pre-line;padding:4px 6px;border-radius:8px;border:2px solid var(--gold);background:var(--gold);color:#7a4f10;cursor:pointer;box-shadow:0 3px 0 #0d0e33}   /* +300ボタンはアイコン列の中（自動の右隣・幅はトグルの約2倍＝112px、高さは列と揃えて56px）（みう指示 2026-12-10） */
 .bonus[hidden]{display:none}
@@ -279,6 +280,7 @@ body.rm #noteBtn.new{animation:none}
 <div class="ctl">
 <button type="button" class="tgl" id="snd" aria-pressed="true" aria-label="音のオン・オフ" title="音"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.2 8.6a4.6 4.6 0 0 1 0 6.8M18.6 5.8a8.2 8.2 0 0 1 0 12.4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></button>
 <button type="button" class="tgl off" id="auto" aria-pressed="false" aria-label="自動投入のオン・オフ" title="自動投入"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 5.6V3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="2.4" r="1.3" fill="currentColor"/><rect x="4.5" y="6.2" width="15" height="11.3" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.1" cy="11.4" r="1.35" fill="currentColor"/><circle cx="14.9" cy="11.4" r="1.35" fill="currentColor"/><path d="M9.2 15h5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M2.4 10.2v3.6M21.6 10.2v3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+<button type="button" class="tgl fps" id="fps" aria-pressed="false" aria-label="なめらか60コマのオン・オフ（オフは省エネ）" title="省エネ／60コマ"><span class="n px">30</span><span class="s">省エネ</span></button>
 <button type="button" class="bonus px" id="bonus300">+300 もらう</button>
 </div>
 
@@ -291,6 +293,7 @@ body.rm #noteBtn.new{animation:none}
 <li>光る感知板を通って落ちると、スロットの下の金色の光が左から1つずつつくよ。5つたまるとスロットのストックが +1 になって、光はリセット。ストックがたまるとスロットが自動で回るよ。</li>
 <li>スロットは1回まわすたびにストックを消費（1→2→4→8…と4回はずれるごとに2倍（最大128。ストックの窓の左の赤いランプが下からつくよ）、数字がそろうと 1 にもどる。128 では数字がとてもそろいやすいよ）。</li>
 <li>特殊なメダル（星・月・塔・流れ星）はスロットの結果で出て、手前に落ちた時だけ効果が出るよ。横から落ちると消えるだけ。</li>
+<li>ロボットの横のボタンで、省エネ（ふだん30コマ、スロットや流れ星の演出の時だけ60コマ）と、いつも60コマのなめらか表示を切りかえられるよ（60コマは電池を多めに使うよ）。</li>
 <li>+300 ボタンは、手持ちが 0 になったら押せるよ（1分に1回まで）。</li>
 <li>虹色コイン：たまに虹色のコインが落ちてくるよ。手前に落ちると +500。</li>
 <li>空の月は、ほんとの今日の月の形だよ。満月の夜（前後1日くらい）は月がふんわり光って、虹色コインが1.3倍出やすくなる。</li>
@@ -1811,7 +1814,7 @@ let FRAME_K=1;   // 電池対策1：今の1コマが60コマ換算で何コマ�
 let frameP=null,FRAME_ACC=0;
 let last=performance.now(),dropT=0,upT=0,shownTxt='',zkCheckT=2;
 function frame(now){
-  const fx60=S.rays||S.streak||zkFx||zkDone||(!S.pushing&&tweens.some(t=>!t.coin));   // 電池対策1（2026-12-12）：スロット・流れ星タイム中も盤面Canvasはふだんの30コマ（リールはDOM/CSSで独立）。光の筋・流星の横切り・星座などCanvas演出の間だけ60コマ
+  const fx60=FPS60||S.rays||S.streak||zkFx||zkDone||(!S.pushing&&tweens.some(t=>!t.coin));   // 電池対策1（2026-12-12）：スロット・流れ星タイム中も盤面Canvasはふだんの30コマ（リールはDOM/CSSで独立）。光の筋・流星の横切り・星座などCanvas演出の間だけ60コマ
   {const rd=now-(frameP??now);frameP=now;   // ふだん（せり出し中も）は約30コマ（2026-12-11 みう選択で30→20→10コマ→同日みう指示で30→40コマ→2026-12-12 みう指示「もう一回30コマに」で30コマ。落ちるコインの動きは演出に数えない）
    if(!fx60){FRAME_ACC+=rd;if(FRAME_ACC<1000/30-4){requestAnimationFrame(frame);return;}FRAME_ACC=Math.max(0,Math.min(FRAME_ACC-1000/30,1000/30));}else FRAME_ACC=0;}   // 60Hzの画面では2コマに1回、120Hzでは4コマに1回描いて30コマ
   const dt=Math.min(.13,(now-last)/1000);last=now;FRAME_K=dt*60;   // 10コマ（1コマ約0.1秒）でも時間が遅れないよう上限を0.13秒に
@@ -1833,6 +1836,9 @@ function updDigits(){const txt=String(Math.min(999999,Math.round(S.shown))).padS
 function handNow(){S.shown=S.hand;updDigits();}   // 購入直後：くるくる演出を待たず盤面カウンターを実際の手持ちに合わせる（どれだけ残ったかその場で分かる）
 requestAnimationFrame(frame);
 const autoBtn=document.getElementById('auto');
+const fpsBtn=document.getElementById('fps');let FPS60=false;   // 2026-12-12 みう指示：省エネ（ふだん30コマ）と、いつも60コマの切りかえ。ゲームのリセットでは変えない
+function setFps(on){FPS60=!!on;fpsBtn.setAttribute('aria-pressed',String(FPS60));fpsBtn.classList.toggle('on60',FPS60);fpsBtn.querySelector('.n').textContent=FPS60?'60':'30';fpsBtn.querySelector('.s').textContent=FPS60?'なめらか':'省エネ';}
+fpsBtn.addEventListener('click',()=>{setFps(!FPS60);saveGame();});
 autoBtn.addEventListener('click',()=>{S.auto=!S.auto;autoBtn.setAttribute('aria-pressed',S.auto);autoBtn.classList.toggle('off',!S.auto);});   // 自動／手動の切りかえ（アイコントグル。OFF は斜線＋グレーアウト）
 /* +300ボタン（仕上げ 2026-12-10 みう仕様→同日みう決定で常時表示の独立ボタン→アイコン列の自動アイコン右隣へ移設・幅はトグルの約2倍→同日みう実機FBで条件変更）：常時表示だが、押せるのは「手持ちが 0 の時」だけ（手持ちがある間は見えているがグレーアウトで押せない）。押すと +300、1分に1回まで（クールダウン中は残り秒数を表示して押せない＋グレーアウト） */
 
@@ -2049,7 +2055,7 @@ function boardLoad(b){
 function saveGame(){
   try{
     const now=performance.now();
-    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,hand:Math.floor(S.hand),bank,shop:{...SHOP},stars:S.stars,spinQ:S.spinQ,sensorCnt:S.sensorCnt,spinLv:S.spinLv,costLv:S.costLv,spinCnt:S.spinCnt,auto:S.auto,snd:SND.on,bonusRest:Math.max(0,bonusAt+60000-now),at:document.hidden&&hiddenAt?hiddenAt:Date.now(),rec:{...REC},zukan:LIT.map(l=>l.map(Number)),deco:{...DECO},board:boardSnap()}));
+    localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,hand:Math.floor(S.hand),bank,shop:{...SHOP},stars:S.stars,spinQ:S.spinQ,sensorCnt:S.sensorCnt,spinLv:S.spinLv,costLv:S.costLv,spinCnt:S.spinCnt,auto:S.auto,fps60:FPS60,snd:SND.on,bonusRest:Math.max(0,bonusAt+60000-now),at:document.hidden&&hiddenAt?hiddenAt:Date.now(),rec:{...REC},zukan:LIT.map(l=>l.map(Number)),deco:{...DECO},board:boardSnap()}));
   }catch(e){}
 }
 function loadGame(){
@@ -2060,6 +2066,7 @@ function loadGame(){
   S.stars=Math.min(pipEls.length,Math.floor(num(d.stars,S.stars)));pipEls.forEach((e,i)=>e.classList.toggle('on',i<S.stars));
   S.spinQ=Math.floor(num(d.spinQ,0));S.sensorCnt=Math.min(4,Math.floor(num(d.sensorCnt,0)));S.spinLv=Math.min(SPIN_LV_MAX,Math.floor(num(d.spinLv,0)));S.costLv=Math.min(SPIN_LV_MAX,Math.floor(num(d.costLv,0)));S.spinCnt=Math.max(0,Math.min(SPIN_STEP-1,Math.floor(num(d.spinCnt,0))));   // ver1.2：旧セーブの0〜3は保持し、4以上は段を勝手に上げず3個点灯へ丸め、次のハズレで段上げ
   S.auto=!!d.auto;autoBtn.setAttribute('aria-pressed',String(S.auto));autoBtn.classList.toggle('off',!S.auto);
+  setFps(!!d.fps60);   // 省エネ／60コマはセーブして、開き直しても同じまま
   SND.on=true;sndBtn.setAttribute('aria-pressed','true');sndBtn.classList.remove('off');   // セーブの d.snd は読まない：前にOFFで閉じていても、開いた時・更新した時はいつもONから（2026-12-12 みう指示「オンに変えておいて」）
   const rest=Math.min(60000,num(d.bonusRest,0));if(rest>0)bonusAt=performance.now()-(60000-rest);
   boardLoad(d.board);
